@@ -57,7 +57,8 @@ async function refresh(client){
  try{
   const d=await command(client,"overview"),m=d.metrics||{};
   $("welcome").textContent="Bienvenue"+(d.profile?.full_name?" "+d.profile.full_name:"");
-  $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(k.replaceAll("_"," "))+"<strong>"+esc(v)+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
+  const labels={utilisateurs_ordinaires:"Utilisateurs ordinaires",pdg_fondateurs:"PDG fondateurs",listings:"Annonces",agencies:"Agences",role_access_requests:"Demandes de rôle",claims:"Réclamations",internal_missions:"Missions internes",payment_transactions:"Paiements",expenses:"Dépenses",contact_requests:"Demandes de contact"}; 
+  $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   msg("appMsg","Espace PDG connecté.");
  }catch(e){msg("appMsg","Chargement du tableau de bord : "+(e.message||e))}
 }
