@@ -91,6 +91,7 @@ async function start(){
   };
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
   $("loadUsers").onclick=async()=>{try{const d=await command(client,"users");renderTable("users",d.users||d.data||[])}catch(e){msg("appMsg","Utilisateurs : "+e.message)}};
+  $("loadSecurityIncidents").onclick=()=>loadSecurityIncidents(client);
   $("openTeam").onclick=async()=>{ $("teamOverlay").classList.remove("hidden");$("teamOverlay").setAttribute("aria-hidden","false");await loadTeam(client); };
   $("closeTeam").onclick=()=>{ $("teamOverlay").classList.add("hidden");$("teamOverlay").setAttribute("aria-hidden","true"); };
   $("refreshTeam").onclick=()=>loadTeam(client);
