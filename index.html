@@ -120,7 +120,7 @@ const TEAM_ROLE_INFO={
 function teamRoleLabel(code){return TEAM_ROLE_INFO[code]?.label||code}
 function initials(name){return String(name||"?").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"?"}
 function teamAvatar(member,large=false){
- const url=String(member.avatar_path||"").trim();
+ const url=String(member.avatar_url||member.avatar_path||"").trim();
  if(url.startsWith("https://"))return "<img class='team-avatar' src='"+esc(url)+"' alt='Photo de profil' loading='lazy' referrerpolicy='no-referrer'>";
  return "<div class='team-avatar team-initials' aria-label='Photo non renseignée'>"+esc(initials(member.full_name))+"</div>";
 }
