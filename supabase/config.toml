@@ -1,6 +1,70 @@
 project_id = "logibf"
+
+[functions.activate-agency-subscription]
+verify_jwt = true
+
+[functions.assign-agency-listing]
+verify_jwt = true
+
 [functions.bootstrap-first-pdg]
 verify_jwt = false
 
+[functions.create-contact-conversation]
+verify_jwt = true
+
+[functions.manage-agency-invitations]
+verify_jwt = true
+
+[functions.manage-agency-listings]
+verify_jwt = true
+
+[functions.manage-agency-subscriptions]
+verify_jwt = true
+
+[functions.manage-agency-team]
+verify_jwt = true
+
+[functions.manage-appointments]
+verify_jwt = true
+
+[functions.manage-claims]
+verify_jwt = true
+
+[functions.manage-contact-requests]
+verify_jwt = true
+
+[functions.manage-internal-missions]
+verify_jwt = true
+
+[functions.manage-internal-staff-invitations]
+verify_jwt = true
+
+[functions.manage-owner-listings]
+verify_jwt = true
+
+[functions.manage-partner-profile]
+verify_jwt = true
+
+[functions.moderate-listings]
+verify_jwt = true
+
+[functions.pdg-command-center]
+verify_jwt = true
+
 [functions.pdg-console]
 verify_jwt = false
+
+[functions.request-access-role]
+verify_jwt = true
+
+[functions.review-access-role]
+verify_jwt = true
+
+[functions.review-agency-application]
+verify_jwt = true
+
+[functions.review-partner-profile]
+verify_jwt = true
+
+[functions.set-agency-plus-price]
+verify_jwt = true
