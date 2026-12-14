@@ -70,6 +70,14 @@ function renderCenters(centers,summary){
  menu.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>selectCenter(i)));
  selectCenter(0);
 }
+async function loadUsers(client){
+ try{const d=await command(client,"users");renderTable("users",d.users||d.data||[]);}
+ catch(e){$("users").textContent="Impossible de charger les utilisateurs : "+e.message;}
+}
+async function loadAudit(client){
+ try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[]);}
+ catch(e){$("audit").textContent="Impossible de charger le journal : "+e.message;}
+}
 async function refresh(client){
  try{
   const d=await command(client,"overview"),m=d.metrics||{};
