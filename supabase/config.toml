@@ -1,1 +1,6 @@
 project_id = "logibf"
+[functions.bootstrap-first-pdg]
+verify_jwt = false
+
+[functions.pdg-console]
+verify_jwt = false
