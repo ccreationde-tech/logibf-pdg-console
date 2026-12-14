@@ -484,5 +484,6 @@ $("securityIncidentForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const b=$("createSecurityIncident");b.disabled=true;b.textContent="Enregistrement…";
  try{const client=window.logibfPdgClient;if(!client)throw Error("Session PDG introuvable.");await securityIncidentCall(client,{action:"create",title:$("securityIncidentTitle").value,description:$("securityIncidentDescription").value,incident_type:$("securityIncidentType").value,severity:$("securityIncidentSeverity").value,source_reference:$("securityIncidentReference").value});$("securityIncidentForm").reset();$("securityIncidentSeverity").value="MOYENNE";msg("securityIncidentMsg","Incident enregistré et ajouté au journal d'audit.");await loadSecurityIncidents(client)}catch(e){msg("securityIncidentMsg","Enregistrement impossible : "+e.message)}finally{b.disabled=false;b.textContent="Enregistrer l'incident"}
 });
-\nstart();
+
+start();
 </script></body></html>
