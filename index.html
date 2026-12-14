@@ -7,7 +7,7 @@
 <section id="app" class="hidden"><div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><button class="secondary" id="logout">Déconnexion</button></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <div class="card"><h2>Centres de gouvernance PDG</h2><p class="muted">Choisis un centre dans le menu vertical pour consulter ses opérations.</p><div id="centerSummary" class="center-summary"></div><div class="governance-layout"><nav id="centerMenu" class="center-menu"><div class="muted">Chargement des centres…</div></nav><div id="centerDetail" class="center-detail"><div class="muted">Les détails du centre apparaîtront ici.</div></div></div></div>
 <div class="card"><div class="row"><h2>Gestion des utilisateurs</h2><button class="secondary" id="loadUsers">Actualiser</button></div><div id="users" class="muted">Aucune donnée chargée.</div></div>
-<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Invitations du personnel interne</h2><button class="secondary" id="loadInvitations">Actualiser</button></div><p class="muted">Suivi des invitations envoyées par le PDG. Les codes secrets ne sont jamais affichés ici.</p><div id="invitations" class="muted">Aucune donnée chargée.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
+<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div class="card"><h2>Gestion des missions internes</h2><p class="muted">Créer une mission pour l'équipe LOGIBF et suivre son état. L'attribution à un collaborateur sera gérée séparément.</p><form id="missionForm"><label>Titre de la mission</label><input id="missionTitle" maxlength="180" required placeholder="Ex. Vérification d'une annonce"><label>Type de mission</label><input id="missionType" maxlength="80" required placeholder="Ex. Vérification terrain"><label>Description</label><input id="missionDescription" maxlength="1000" placeholder="Précisions utiles"><div class="row"><div style="flex:1;min-width:150px"><label>Ville</label><input id="missionCity" maxlength="120" placeholder="Bobo-Dioulasso"></div><div style="flex:1;min-width:150px"><label>Secteur / quartier</label><input id="missionSector" maxlength="120" placeholder="Secteur ou quartier"></div></div><label>Date limite (facultative)</label><input id="missionDue" type="datetime-local"><button id="createMission" type="submit">Créer la mission</button></form><div id="missionMsg" class="notice hidden"></div><div class="row" style="margin-top:16px"><h3>Liste des missions</h3><button class="secondary" id="loadMissions" type="button">Actualiser</button></div><div id="missions" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Invitations du personnel interne</h2><button class="secondary" id="loadInvitations">Actualiser</button></div><p class="muted">Suivi des invitations envoyées par le PDG. Les codes secrets ne sont jamais affichés ici.</p><div id="invitations" class="muted">Aucune donnée chargée.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
 <script>
 const SUPABASE_URL="https://fgeqadbpkhipltngpubo.supabase.co",SUPABASE_KEY="sb_publishable_NQ_2ljWtK-0lxZ0c07TcaQ_QsOH7PmS";
 const $=id=>document.getElementById(id);
@@ -39,6 +39,18 @@ async function start(){
   $("loadUsers").onclick=async()=>{try{const d=await command(client,"users");renderTable("users",d.users||d.data||[])}catch(e){msg("appMsg","Utilisateurs : "+e.message)}};
   $("loadAudit").onclick=async()=>{try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[])}catch(e){msg("appMsg","Journal : "+e.message)}};
   $("loadInvitations").onclick=()=>loadInvitations(client);
+  $("loadMissions").onclick=()=>loadMissions(client);
+  $("missionForm").onsubmit=async ev=>{
+   ev.preventDefault();const b=$("createMission");b.disabled=true;b.textContent="Création…";
+   try{
+    const payload={action:"create",title:$("missionTitle").value.trim(),mission_type:$("missionType").value.trim(),description:$("missionDescription").value.trim(),city:$("missionCity").value.trim(),sector:$("missionSector").value.trim(),due_at:$("missionDue").value?new Date($("missionDue").value).toISOString():null};
+    const {data,error}=await client.functions.invoke("manage-internal-missions",{body:payload});
+    if(error)throw error;if(data?.error)throw Error(data.error);
+    msg("missionMsg","Mission créée avec succès. Elle est actuellement à attribuer.");
+    $("missionForm").reset();await loadMissions(client);
+   }catch(e){msg("missionMsg","Création impossible : "+(e.message||"Erreur inconnue"));}
+   finally{b.disabled=false;b.textContent="Créer la mission";}
+  };
   const {data}=await client.auth.getSession();if(data.session){show(true);await refresh(client)}
   else msg("loginMsg","Le service est prêt. Connecte-toi avec ton compte LOGIBF.");
  }catch(e){button.disabled=true;button.textContent="Connexion indisponible";msg("loginMsg",e.message||String(e))}
@@ -79,6 +91,17 @@ async function loadAudit(client){
  try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[]);}
  catch(e){$("audit").textContent="Impossible de charger le journal : "+e.message;}
 }
+function renderMissions(rows){
+ const el=$("missions");if(!Array.isArray(rows)||!rows.length){el.textContent="Aucune mission enregistrée pour le moment.";return}
+ const status=v=>({A_ATTRIBUER:"À attribuer",ATTRIBUEE:"Attribuée",EN_COURS:"En cours",EN_ATTENTE:"En attente",TERMINEE:"Terminée",ANNULEE:"Annulée"})[v]||v||"Non renseigné";
+ const cols=[["title","Mission"],["mission_type","Type"],["city","Ville"],["sector","Secteur"],["mission_status","État"],["due_at","Date limite"]];
+ el.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+cols.map(c=>"<td>"+esc(c[0]==="mission_status"?status(r[c[0]]):c[0]==="due_at"?(r[c[0]]?new Date(r[c[0]]).toLocaleString("fr-FR"):"—"):r[c[0]]||"—")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" mission(s) affichée(s).</p>";
+}
+async function loadMissions(client){
+ const el=$("missions");el.textContent="Chargement des missions…";
+ try{const {data,error}=await client.from("internal_missions").select("id,title,mission_type,city,sector,mission_status,due_at,created_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;renderMissions(data||[]);}
+ catch(e){el.textContent="Impossible de charger les missions : "+(e.message||"Erreur inconnue");}
+}
 function renderInvitations(rows){
  const el=$("invitations");
  if(!Array.isArray(rows)||!rows.length){el.textContent="Aucune invitation enregistrée pour le moment.";return}
@@ -103,7 +126,7 @@ async function refresh(client){
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   renderCenters(d.centers||[],d.operation_summary||{});
   msg("appMsg","Espace PDG connecté.");
-  await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client)]);
+  await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client)]);
  }catch(e){msg("appMsg","Chargement du tableau de bord : "+(e.message||e))}
 }
 start();
