@@ -7,7 +7,7 @@
 <section id="app" class="hidden"><div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><button class="secondary" id="logout">Déconnexion</button></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <div class="card"><h2>Centres de gouvernance PDG</h2><p class="muted">Choisis un centre dans le menu vertical pour consulter ses opérations.</p><div id="centerSummary" class="center-summary"></div><div class="governance-layout"><nav id="centerMenu" class="center-menu"><div class="muted">Chargement des centres…</div></nav><div id="centerDetail" class="center-detail"><div class="muted">Les détails du centre apparaîtront ici.</div></div></div></div>
 <div class="card"><div class="row"><h2>Gestion des utilisateurs</h2><button class="secondary" id="loadUsers">Actualiser</button></div><div id="users" class="muted">Aucune donnée chargée.</div></div>
-<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
+<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Invitations du personnel interne</h2><button class="secondary" id="loadInvitations">Actualiser</button></div><p class="muted">Suivi des invitations envoyées par le PDG. Les codes secrets ne sont jamais affichés ici.</p><div id="invitations" class="muted">Aucune donnée chargée.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
 <script>
 const SUPABASE_URL="https://fgeqadbpkhipltngpubo.supabase.co",SUPABASE_KEY="sb_publishable_NQ_2ljWtK-0lxZ0c07TcaQ_QsOH7PmS";
 const $=id=>document.getElementById(id);
@@ -38,6 +38,7 @@ async function start(){
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
   $("loadUsers").onclick=async()=>{try{const d=await command(client,"users");renderTable("users",d.users||d.data||[])}catch(e){msg("appMsg","Utilisateurs : "+e.message)}};
   $("loadAudit").onclick=async()=>{try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[])}catch(e){msg("appMsg","Journal : "+e.message)}};
+  $("loadInvitations").onclick=()=>loadInvitations(client);
   const {data}=await client.auth.getSession();if(data.session){show(true);await refresh(client)}
   else msg("loginMsg","Le service est prêt. Connecte-toi avec ton compte LOGIBF.");
  }catch(e){button.disabled=true;button.textContent="Connexion indisponible";msg("loginMsg",e.message||String(e))}
@@ -78,6 +79,22 @@ async function loadAudit(client){
  try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[]);}
  catch(e){$("audit").textContent="Impossible de charger le journal : "+e.message;}
 }
+function renderInvitations(rows){
+ const el=$("invitations");
+ if(!Array.isArray(rows)||!rows.length){el.textContent="Aucune invitation enregistrée pour le moment.";return}
+ const now=Date.now();
+ const status=r=>r.accepted_at?"Acceptée":r.revoked_at?"Révoquée":(r.expires_at&&Date.parse(r.expires_at)<now)?"Expirée":"En attente";
+ const cols=[["invited_email","Adresse invitée"],["internal_role_code","Rôle"],["created_at","Créée le"],["expires_at","Expire le"]];
+ el.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"<th>État</th></tr></thead><tbody>"+rows.map(r=>"<tr>"+cols.map(c=>"<td>"+esc(c[0].endsWith("_at")?r[c[0]]?new Date(r[c[0]]).toLocaleString("fr-FR"):"—":r[c[0]])+"</td>").join("")+"<td>"+esc(status(r))+"</td></tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" invitation(s) affichée(s) sur la page.</p>";
+}
+async function loadInvitations(client){
+ const el=$("invitations");el.textContent="Chargement des invitations…";
+ try{
+  const {data,error}=await client.functions.invoke("manage-internal-staff-invitations",{body:{action:"list",limit:50,offset:0}});
+  if(error)throw error;
+  renderInvitations(data?.invitations||[]);
+ }catch(e){el.textContent="Impossible de charger les invitations : "+(e.message||"Erreur inconnue");}
+}
 async function refresh(client){
  try{
   const d=await command(client,"overview"),m=d.metrics||{};
@@ -86,7 +103,7 @@ async function refresh(client){
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   renderCenters(d.centers||[],d.operation_summary||{});
   msg("appMsg","Espace PDG connecté.");
-  await Promise.all([loadUsers(client),loadAudit(client)]);
+  await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client)]);
  }catch(e){msg("appMsg","Chargement du tableau de bord : "+(e.message||e))}
 }
 start();
