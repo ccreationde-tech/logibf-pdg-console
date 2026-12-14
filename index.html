@@ -454,7 +454,7 @@ $("trustedInviteForm").addEventListener("submit",async ev=>{
  b.disabled=true;b.textContent="Création…";$("trustedInviteMsg").classList.add("hidden");
  try{
   const d=await myCircleCall("create",{email,display_name:name,allowed_modules:allowed,expires_in_hours:72});
-  msg("trustedInviteMsg","Invitation créée. Code secret à transmettre une seule fois à "+email+":\n"+d.invitation_token+"\nGarde ce code confidentiel. Il expirera dans 72 heures. L'accès réel à l'espace délégué ne sera ouvert qu'après la finition de son interface.");
+  msg("trustedInviteMsg","INVITATION CRÉÉE\nCode secret (8 caractères) pour "+email+" :\n"+d.invitation_token+"\nCopie ce code et transmets-le uniquement à la personne invitée. Il ne sera affiché qu’une seule fois et expirera dans 72 heures. L’accès opérationnel sera activé lorsque l’interface déléguée sera terminée.");
   $("trustedInviteForm").reset();await loadMyCircle();
  }catch(e){msg("trustedInviteMsg","Impossible de créer l'invitation : "+e.message)}
  finally{b.disabled=false;b.textContent="Créer l'invitation"}
