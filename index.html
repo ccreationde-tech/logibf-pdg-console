@@ -7,7 +7,7 @@
 <section id="app" class="hidden"><div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><button class="secondary" id="logout">Déconnexion</button></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <div class="card"><h2>Centres de gouvernance PDG</h2><p class="muted">Choisis un centre dans le menu vertical pour consulter ses opérations.</p><div id="centerSummary" class="center-summary"></div><div class="governance-layout"><nav id="centerMenu" class="center-menu"><div class="muted">Chargement des centres…</div></nav><div id="centerDetail" class="center-detail"><div class="muted">Les détails du centre apparaîtront ici.</div></div></div></div>
 <div class="card"><div class="row"><h2>Gestion des utilisateurs</h2><button class="secondary" id="loadUsers">Actualiser</button></div><div id="users" class="muted">Aucune donnée chargée.</div></div>
-<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div class="card"><h2>Gestion des missions internes</h2><p class="muted">Créer une mission pour l'équipe LOGIBF et suivre son état. L'attribution à un collaborateur sera gérée séparément.</p><form id="missionForm"><label>Titre de la mission</label><input id="missionTitle" maxlength="180" required placeholder="Ex. Vérification d'une annonce"><label>Type de mission</label><input id="missionType" maxlength="80" required placeholder="Ex. Vérification terrain"><label>Description</label><input id="missionDescription" maxlength="1000" placeholder="Précisions utiles"><div class="row"><div style="flex:1;min-width:150px"><label>Ville</label><input id="missionCity" maxlength="120" placeholder="Bobo-Dioulasso"></div><div style="flex:1;min-width:150px"><label>Secteur / quartier</label><input id="missionSector" maxlength="120" placeholder="Secteur ou quartier"></div></div><label>Date limite (facultative)</label><input id="missionDue" type="datetime-local"><button id="createMission" type="submit">Créer la mission</button></form><div id="missionMsg" class="notice hidden"></div><div class="row" style="margin-top:16px"><h3>Liste des missions</h3><button class="secondary" id="loadMissions" type="button">Actualiser</button></div><div id="missions" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Invitations du personnel interne</h2><button class="secondary" id="loadInvitations">Actualiser</button></div><p class="muted">Suivi des invitations envoyées par le PDG. Les codes secrets ne sont jamais affichés ici.</p><div id="invitations" class="muted">Aucune donnée chargée.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
+<div class="card"><div class="row"><h2>Journal d'audit</h2><button class="secondary" id="loadAudit">Actualiser</button></div><div id="audit" class="muted">Aucune donnée chargée.</div></div><div class="card"><h2>Gestion des missions internes</h2><p class="muted">Créer une mission pour l'équipe LOGIBF et suivre son état. L'attribution à un collaborateur sera gérée séparément.</p><form id="missionForm"><label>Titre de la mission</label><input id="missionTitle" maxlength="180" required placeholder="Ex. Vérification d'une annonce"><label>Type de mission</label><input id="missionType" maxlength="80" required placeholder="Ex. Vérification terrain"><label>Description</label><input id="missionDescription" maxlength="1000" placeholder="Précisions utiles"><div class="row"><div style="flex:1;min-width:150px"><label>Ville</label><input id="missionCity" maxlength="120" placeholder="Bobo-Dioulasso"></div><div style="flex:1;min-width:150px"><label>Secteur / quartier</label><input id="missionSector" maxlength="120" placeholder="Secteur ou quartier"></div></div><label>Date limite (facultative)</label><input id="missionDue" type="datetime-local"><button id="createMission" type="submit">Créer la mission</button></form><div id="missionMsg" class="notice hidden"></div><div class="row" style="margin-top:16px"><h3>Liste des missions</h3><button class="secondary" id="loadMissions" type="button">Actualiser</button></div><div id="missions" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Invitations du personnel interne</h2><button class="secondary" id="loadInvitations">Actualiser</button></div><p class="muted">Suivi des invitations envoyées par le PDG. Les codes secrets ne sont jamais affichés ici.</p><div id="invitations" class="muted">Aucune donnée chargée.</div></div><div class="card"><div class="row"><h2>Gestion des agences et abonnements</h2><button class="secondary" id="loadAgencies" type="button">Actualiser</button></div><p class="muted">Suivi des dossiers, de la vérification des agences et des forfaits. Cette vue ne déclenche aucun paiement ni activation automatique.</p><div id="agencySummary" class="center-summary"></div><h3>Dossiers des agences</h3><div id="agencies" class="muted">Aucune donnée chargée.</div><h3 style="margin-top:22px">Abonnements</h3><div id="subscriptions" class="muted">Aucune donnée chargée.</div><div class="notice">Forfaits de référence : STARTER 5 000 F/mois · BUSINESS 10 000 F/mois · PREMIUM 15 000 F/mois · AGENCE PLUS sur devis. Un abonnement reste en attente tant qu'un paiement confirmé n'est pas vérifié.</div></div><div id="appMsg" class="notice hidden"></div></section><footer class="muted" style="padding:25px 0;text-align:center">LOGIBF · KEEP BUILDING</footer></main>
 <script>
 const SUPABASE_URL="https://fgeqadbpkhipltngpubo.supabase.co",SUPABASE_KEY="sb_publishable_NQ_2ljWtK-0lxZ0c07TcaQ_QsOH7PmS";
 const $=id=>document.getElementById(id);
@@ -40,6 +40,7 @@ async function start(){
   $("loadAudit").onclick=async()=>{try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[])}catch(e){msg("appMsg","Journal : "+e.message)}};
   $("loadInvitations").onclick=()=>loadInvitations(client);
   $("loadMissions").onclick=()=>loadMissions(client);
+  $("loadAgencies").onclick=()=>loadAgencies(client);
   $("missionForm").onsubmit=async ev=>{
    ev.preventDefault();const b=$("createMission");b.disabled=true;b.textContent="Création…";
    try{
@@ -118,6 +119,30 @@ async function loadInvitations(client){
   renderInvitations(data?.invitations||[]);
  }catch(e){el.textContent="Impossible de charger les invitations : "+(e.message||"Erreur inconnue");}
 }
+async function loadAgencies(client){
+ const a=$("agencies"),s=$("subscriptions"),sum=$("agencySummary");
+ a.textContent="Chargement des agences…";s.textContent="Chargement des abonnements…";
+ try{
+  const [ar,sr]=await Promise.all([
+   client.from("agencies").select("id,legal_name,trade_name,phone,email,city,verification_status,account_status,created_at").order("created_at",{ascending:false}).limit(100),
+   client.from("agency_subscriptions").select("id,agency_id,plan_code,monthly_price_fcfa,starts_at,ends_at,subscription_status,created_at,agencies(trade_name,legal_name)").order("created_at",{ascending:false}).limit(100)
+  ]);
+  if(ar.error)throw ar.error;if(sr.error)throw sr.error;
+  const agencies=ar.data||[],subs=sr.data||[];
+  const count=(v)=>agencies.filter(x=>x.verification_status===v).length;
+  sum.innerHTML=[["Agences",agencies.length],["Vérifiées",count("VERIFIEE")],["En attente",count("EN_ATTENTE")],["Abonnements",subs.length]].map(x=>"<span><b>"+esc(x[1])+"</b>"+x[0]+"</span>").join("");
+  if(!agencies.length)a.textContent="Aucun dossier d'agence enregistré pour le moment.";
+  else{
+   const cols=[["trade_name","Nom commercial"],["legal_name","Raison sociale"],["city","Ville"],["phone","Téléphone"],["verification_status","Vérification"],["account_status","Compte"]];
+   a.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"</tr></thead><tbody>"+agencies.map(r=>"<tr>"+cols.map(c=>"<td>"+esc(r[c[0]])+"</td>").join("")+"</tr>").join("")+"</tbody></table></div><p class='muted'>"+agencies.length+" dossier(s) affiché(s), maximum 100.</p>";
+  }
+  if(!subs.length)s.textContent="Aucun abonnement enregistré pour le moment.";
+  else{
+   const cols=[["agency","Agence"],["plan_code","Forfait"],["monthly_price_fcfa","Prix mensuel (FCFA)"],["subscription_status","État"],["starts_at","Début"],["ends_at","Fin"]];
+   s.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"</tr></thead><tbody>"+subs.map(r=>"<tr>"+cols.map(c=>{let v=c[0]==="agency"?(r.agencies?.trade_name||r.agencies?.legal_name||"Agence"):r[c[0]];if(["starts_at","ends_at"].includes(c[0]))v=v?new Date(v).toLocaleDateString("fr-FR"):"—";if(c[0]==="monthly_price_fcfa"&&v!==null&&v!==undefined)v=Number(v).toLocaleString("fr-FR")+" F";return "<td>"+esc(v)+"</td>"}).join("")+"</tr>").join("")+"</tbody></table></div><p class='muted'>"+subs.length+" abonnement(s) affiché(s), maximum 100.</p>";
+  }
+ }catch(e){a.textContent="Lecture des agences impossible : "+(e.message||e);s.textContent="Lecture des abonnements impossible : "+(e.message||e)}
+}
 async function refresh(client){
  try{
   const d=await command(client,"overview"),m=d.metrics||{};
@@ -126,7 +151,7 @@ async function refresh(client){
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   renderCenters(d.centers||[],d.operation_summary||{});
   msg("appMsg","Espace PDG connecté.");
-  await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client)]);
+  await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client),loadAgencies(client)]);
  }catch(e){msg("appMsg","Chargement du tableau de bord : "+(e.message||e))}
 }
 start();
