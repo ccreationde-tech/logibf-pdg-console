@@ -1,0 +1,1 @@
+drop index if exists public.pdg_centers_code_unique;
