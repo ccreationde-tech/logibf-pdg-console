@@ -91,7 +91,7 @@ async function start(){
    finally{button.disabled=false;button.textContent="Se connecter"}
   };
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
-  $("loadUsers").onclick=async()=>{try{const d=await command(client,"users");renderTable("users",d.users||d.data||[])}catch(e){msg("appMsg","Utilisateurs : "+e.message)}};
+  $("loadUsers").onclick=()=>loadUsers(client);
   $("loadSecurityIncidents").onclick=()=>loadSecurityIncidents(client);
   $("loadEmergencies").onclick=()=>loadEmergencies(client);
   $("openTeam").onclick=async()=>{ $("teamOverlay").classList.remove("hidden");$("teamOverlay").setAttribute("aria-hidden","false");await loadTeam(client); };
@@ -128,10 +128,10 @@ async function start(){
  }catch(e){button.disabled=true;button.textContent="Connexion indisponible";msg("loginMsg",e.message||String(e))}
 }
 
-async function command(client,action){
+async function command(client,action,extra={}){
  const {data:{session}}=await client.auth.getSession();
  if(!session)throw Error("Session expirée. Reconnecte-toi.");
- const {data,error}=await client.functions.invoke("pdg-command-center",{body:{action}});
+ const {data,error}=await client.functions.invoke("pdg-command-center",{body:{action,...extra}});
  if(error)throw error;return data;
 }
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -203,8 +203,35 @@ function renderCenters(centers,summary){
  menu.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>selectCenter(i)));
  selectCenter(0);
 }
+function renderUsers(rows){
+ const el=$("users");
+ if(!Array.isArray(rows)||!rows.length){el.textContent="Aucun utilisateur enregistré.";return}
+ const statusLabel=v=>({ACTIF:"Actif",EN_ATTENTE:"En attente",SUSPENDU:"Suspendu",BLOQUE:"Bloqué",FERME:"Fermé"})[v]||v||"Non renseigné";
+ el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Utilisateur</th><th>Rôles</th><th>Statut</th><th>Inscription</th><th>Contrôle PDG</th></tr></thead><tbody>"+rows.map(u=>{
+  const locked=["SUSPENDU","BLOQUE","FERME"].includes(u.account_status);
+  const controls=u.roles?.includes("PDG_FONDATEUR")?"Protection PDG":u.account_status==="FERME"?"Compte fermé":"<select data-user-status='"+esc(u.user_id)+"' style='background:#0b1019;color:white;border:1px solid var(--line);border-radius:8px;padding:8px'><option value='ACTIF' "+(u.account_status==="ACTIF"?"selected":"")+">Actif / rétablir</option><option value='SUSPENDU' "+(u.account_status==="SUSPENDU"?"selected":"")+">Suspendre</option><option value='BLOQUE' "+(u.account_status==="BLOQUE"?"selected":"")+">Bloquer</option></select> <button class='secondary' type='button' data-user-save='"+esc(u.user_id)+"'>Appliquer</button>";
+  return "<tr><td><strong>"+esc(u.full_name||"Nom non renseigné")+"</strong><br><small>"+esc(u.email||"E-mail non renseigné")+"</small></td><td>"+esc((u.roles||[]).join(", ")||"CLIENT")+"</td><td>"+esc(statusLabel(u.account_status))+"</td><td>"+esc(u.created_at?new Date(u.created_at).toLocaleDateString("fr-FR"):"—")+"</td><td>"+controls+"</td></tr>";
+ }).join("")+"</tbody></table></div><p class='muted'>"+rows.length+" compte(s) affiché(s). Une suspension ou un blocage empêche les nouvelles connexions. Chaque décision exige un motif et est journalisée.</p>";
+ el.querySelectorAll("[data-user-save]").forEach(b=>b.addEventListener("click",async()=>{
+  const id=b.dataset.userSave,select=el.querySelector("[data-user-status='"+id+"']"),status=select?.value;
+  if(!status)return;
+  const labels={ACTIF:"rétablir",SUSPENDU:"suspendre",BLOQUE:"bloquer"};
+  if(!confirm("Confirmer : "+labels[status]+" ce compte ?"))return;
+  const reason=prompt("Motif obligatoire (8 caractères minimum) :");
+  if(reason===null)return;
+  b.disabled=true;
+  try{
+   const result=await command(window.logibfPdgClient,"set_user_status",{user_id:id,account_status:status,reason:reason.trim()});
+   if(!result.success)throw Error(result.error||"Action non confirmée.");
+   msg("appMsg",result.unchanged?"Le compte possède déjà cet état.":"Statut du compte mis à jour et inscrit au journal d'audit.");
+   await loadUsers(window.logibfPdgClient);
+   await loadAudit(window.logibfPdgClient);
+  }catch(e){msg("appMsg","Action impossible : "+(e.message||e))}
+  finally{b.disabled=false}
+ }));
+}
 async function loadUsers(client){
- try{const d=await command(client,"users");renderTable("users",d.users||d.data||[]);}
+ try{const d=await command(client,"users");renderUsers(d.users||d.data||[]);}
  catch(e){$("users").textContent="Impossible de charger les utilisateurs : "+e.message;}
 }
 async function loadAudit(client){
