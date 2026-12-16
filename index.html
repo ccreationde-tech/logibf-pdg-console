@@ -188,7 +188,13 @@ function renderTeamDetail(m){
 function renderTable(id,rows){
  if(!Array.isArray(rows)||!rows.length){$(id).textContent="Aucun résultat.";return}
  const keys=Object.keys(rows[0]);
- $(id).innerHTML="<div style='overflow:auto'><table><thead><tr>"+keys.map(k=>"<th>"+esc(k)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+keys.map(k=>"<td>"+esc(r[k])+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
+ const cell=(row,key)=>{
+  const value=row[key];
+  if(key==="actor_profile"&&value&&typeof value==="object")return [value.full_name,value.email].filter(Boolean).map(esc).join("<br>");
+  if(value&&typeof value==="object")return esc(JSON.stringify(value));
+  return esc(value??"");
+ };
+ $(id).innerHTML="<div style='overflow:auto'><table><thead><tr>"+keys.map(k=>"<th>"+esc(k)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+keys.map(k=>"<td>"+cell(r,k)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
 }
 function renderCenters(centers,summary){
  const s=summary||{};
