@@ -449,7 +449,7 @@ async function runTechnicalHealth(){
  }catch(e){box.textContent="Contrôle impossible : "+(e.message||e)}
  finally{if(button){button.disabled=false;button.textContent="Relancer le contrôle technique"}}
 }
-function renderUsers(rows){
+function renderUsersBase(rows){
  const el=$("users");
  if(!Array.isArray(rows)||!rows.length){el.textContent="Aucun utilisateur enregistré.";return}
  const statusLabel=v=>({ACTIF:"Actif",EN_ATTENTE:"En attente",SUSPENDU:"Suspendu",BLOQUE:"Bloqué",FERME:"Fermé"})[v]||v||"Non renseigné";
@@ -475,6 +475,19 @@ function renderUsers(rows){
   }catch(e){msg("appMsg","Action impossible : "+(e.message||e))}
   finally{b.disabled=false}
  }));
+}
+function renderUsers(rows){
+ renderUsersBase(rows);
+ const el=$("users");
+ if(!Array.isArray(rows)||!rows.length)return;
+ const table=el.querySelector("table");if(!table)return;
+ const toolbar=document.createElement("div");toolbar.className="row";toolbar.style.margin="0 0 12px";
+ const search=document.createElement("input");search.type="search";search.placeholder="Rechercher un nom, e-mail ou rôle…";search.setAttribute("aria-label","Rechercher un utilisateur");search.style.flex="1";search.style.minWidth="220px";
+ const count=document.createElement("span");count.className="muted";count.style.alignSelf="center";
+ toolbar.append(search,count);el.insertBefore(toolbar,el.firstChild);
+ const body=table.querySelector("tbody"),items=Array.from(body.rows);
+ const filter=()=>{const q=search.value.trim().toLocaleLowerCase("fr");let visible=0;items.forEach(row=>{const show=row.textContent.toLocaleLowerCase("fr").includes(q);row.hidden=!show;if(show)visible++});count.textContent=visible+" / "+items.length+" compte(s)";};
+ search.addEventListener("input",filter);filter();
 }
 async function loadUsers(client){
  try{const d=await command(client,"users");renderUsers(d.users||d.data||[]);}
