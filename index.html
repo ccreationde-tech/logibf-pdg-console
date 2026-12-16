@@ -381,8 +381,13 @@ function renderCenters(centers,summary){
   let extra="";
   if(c.center_code==="OPERATIONS")extra="<div class='module' style='margin-top:16px'><h3 style='color:var(--gold)'>Pilotage quotidien</h3><p class='muted'>Les indicateurs généraux restent visibles dans le tableau de bord en haut. Le suivi détaillé des missions est disponible dans le centre 11.</p><div class='grid'>"+$("metrics").innerHTML+"</div><div class='notice'>Les procédures de coordination et les tableaux d'affectation du Directeur des opérations restent à construire.</div></div>";
   if(c.center_code==="PROPRIETAIRES")extra="<div class='notice'>Le suivi des contributions enregistrées est présenté ci-dessous. Le portail complet des propriétaires, les vérifications de propriété et les règles de contribution restent à développer.</div>";
-  if(c.center_code==="SAUVEGARDES_VERSIONS")extra="<div class='module' style='margin-top:16px'><h3 style='color:var(--gold)'>Sauvegardes et versions</h3><p class='muted'>Espace réservé au suivi des sauvegardes, restaurations et versions de LOGIBF.</p><div class='notice'>Aucun tableau de sauvegarde opérationnel n'est encore raccordé. Aucune sauvegarde ou restauration n'est déclenchée depuis cet écran.</div></div>";
+  if(c.center_code==="SAUVEGARDES_VERSIONS")extra="<div class='module' style='margin-top:16px'><h3 style='color:var(--gold)'>Versions du code et publications</h3><p class='muted'>Historique public du dépôt officiel LOGIBF. Cette consultation est en lecture seule.</p><div class='row'><button type='button' class='secondary' id='refreshVersionHistory'>Actualiser l’historique</button><a href='https://github.com/ccreationde-tech/logibf-pdg-console/commits/main/' target='_blank' rel='noopener' style='color:var(--gold);padding:12px'>Ouvrir toutes les versions sur GitHub ↗</a></div><div id='versionHistoryStatus' class='notice'>Historique non chargé.</div><div id='versionHistoryList'></div><h3 style='margin-top:22px;color:var(--gold)'>Branches de sécurité</h3><p class='muted'>Une branche de sauvegarde du code a été créée avant la réorganisation des centres.</p><div class='op-item'><strong>backup-pdg-before-center-workspace-2026-12-16</strong><p class='muted'>Point de retour du code avant la réorganisation. Ce n’est pas une sauvegarde de la base de données.</p><a href='https://github.com/ccreationde-tech/logibf-pdg-console/tree/backup-pdg-before-center-workspace-2026-12-16' target='_blank' rel='noopener' style='color:var(--gold)'>Consulter cette branche ↗</a></div><div class='notice'>La restauration automatique et les sauvegardes de la base Supabase ne sont pas encore configurées. Aucune restauration ne peut être lancée depuis cet écran.</div></div>";
   detail.innerHTML="<div class='center-code'>CENTRE "+esc(c.center_number)+" · "+esc(c.center_code)+"</div><h3>"+esc(c.center_name||"Centre sans nom")+"</h3><p class='muted'>"+ops.length+" opération(s) enregistrée(s) · Espace de travail du centre</p>"+operationCards+governancePanel+extra+"<div id='centerWorkspaceModules'></div>"+(c.center_code==="TECHNIQUE_EQUIPE"?"<div class='module' style='margin-top:16px'><h3>Contrôle technique en direct</h3><p class='muted'>Vérification réelle de la connexion à la base de données et des principales tables LOGIBF.</p><button type='button' onclick='runTechnicalHealth()'>Lancer le contrôle technique</button><div id='technicalHealthResult' class='muted' style='margin-top:12px'>Aucun contrôle lancé.</div></div>":"");
+  if(c.center_code==="SAUVEGARDES_VERSIONS"){
+   const refreshVersions=$("refreshVersionHistory");
+   if(refreshVersions)refreshVersions.addEventListener("click",loadVersionHistory);
+   loadVersionHistory();
+  }
   const host=$("centerWorkspaceModules");
   const names=modulesByCenter[c.center_code]||[];
   let added=0;
@@ -394,6 +399,31 @@ function renderCenters(centers,summary){
  menu.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>selectCenter(i)));
  const preferred=centers.findIndex(c=>c.center_code===window.logibfSelectedCenterCode);
  selectCenter(preferred>=0?preferred:0);
+}
+async function loadVersionHistory(){
+ const status=$("versionHistoryStatus"),list=$("versionHistoryList"),button=$("refreshVersionHistory");
+ if(!status||!list)return;
+ if(button){button.disabled=true;button.textContent="Chargement…"}
+ status.textContent="Lecture de l’historique GitHub…";list.innerHTML="";
+ try{
+  const headers={"Accept":"application/vnd.github+json"};
+  const [commitsResponse,runsResponse]=await Promise.all([
+   fetch("https://api.github.com/repos/ccreationde-tech/logibf-pdg-console/commits?sha=main&per_page=8",{headers}),
+   fetch("https://api.github.com/repos/ccreationde-tech/logibf-pdg-console/actions/runs?per_page=5",{headers})
+  ]);
+  if(!commitsResponse.ok)throw Error("Historique GitHub indisponible (HTTP "+commitsResponse.status+").");
+  if(!runsResponse.ok)throw Error("État des publications indisponible (HTTP "+runsResponse.status+").");
+  const commits=await commitsResponse.json(),runs=(await runsResponse.json()).workflow_runs||[];
+  if(!Array.isArray(commits))throw Error("Réponse d’historique invalide.");
+  const stateLabel={success:"Publication réussie",failure:"Échec de publication",cancelled:"Publication annulée",in_progress:"Publication en cours",queued:"Publication en attente"};
+  const latest=runs[0];
+  status.textContent="Dépôt public · "+commits.length+" dernières versions affichées · "+(latest?(stateLabel[latest.conclusion||latest.status]||latest.status)+" · "+new Date(latest.created_at).toLocaleString("fr-FR"):"Aucune publication récente trouvée.");
+  list.innerHTML=commits.map(commit=>{
+   const data=commit.commit||{},author=data.author||{},message=(data.message||"Modification sans titre").split("\n")[0];
+   return "<div class='op-item'><div class='row' style='justify-content:space-between;align-items:center'><strong>"+esc(message)+"</strong><small>"+esc(new Date(author.date||Date.now()).toLocaleString("fr-FR"))+"</small></div><p class='muted'>"+esc(author.name||commit.author?.login||"Auteur non renseigné")+" · "+esc((commit.sha||"").slice(0,10))+"</p><a href='"+esc(commit.html_url)+"' target='_blank' rel='noopener' style='color:var(--gold)'>Voir cette version ↗</a></div>";
+  }).join("")||"<p class='muted'>Aucune version disponible.</p>";
+ }catch(e){status.textContent="Consultation impossible : "+e.message;list.textContent="Tu peux consulter directement le dépôt GitHub depuis le lien ci-dessus."}
+ finally{if(button){button.disabled=false;button.textContent="Actualiser l’historique"}}
 }
 async function runTechnicalHealth(){
  const box=$("technicalHealthResult"),button=document.querySelector("#centerDetail button[onclick='runTechnicalHealth()']");
