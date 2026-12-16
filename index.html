@@ -337,7 +337,9 @@ function initCenterModuleRegistry(){
    const module=document.createElement("div");module.className="card";module.id="partnersModule";
    const title=document.createElement("h2");title.textContent="Validation des partenaires";
    const note=document.createElement("p");note.className="muted";note.textContent="Examen des dossiers partenaires et suivi des validations.";
-   module.append(title,note,partnerBox);heading.remove();registry["Validation des partenaires"]=module;
+   const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary";refresh.textContent="Actualiser les partenaires";
+   refresh.addEventListener("click",async()=>{refresh.disabled=true;refresh.textContent="Chargement…";try{await loadPartners(window.logibfPdgClient)}finally{refresh.disabled=false;refresh.textContent="Actualiser les partenaires"}});
+   module.append(title,note,refresh,partnerBox);heading.remove();registry["Validation des partenaires"]=module;
   }
  }
  Object.values(registry).forEach(card=>store.appendChild(card));
