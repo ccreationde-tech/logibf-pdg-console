@@ -264,7 +264,19 @@ async function loadTeam(client){
  detail.innerHTML="<div class='muted'>Sélectionne un membre pour consulter son espace.</div>";
  try{
   const {data,error}=await client.functions.invoke("pdg-command-center",{body:{action:"team"}});
-  if(error)throw error;if(data?.error)throw Error(data.error);
+  if(error){
+   let detail=error.message||"Erreur lors du chargement des équipes.";
+   try{
+    const response=error.context;
+    if(response&&typeof response.clone==="function"){
+     const payload=await response.clone().json();
+     if(payload?.error)detail=payload.error;
+     if(payload?.code)detail+=" ("+payload.code+")";
+    }
+   }catch(_){}
+   throw Error(detail);
+  }
+  if(data?.error)throw Error((data.error||"Erreur serveur")+(data.code?" ("+data.code+")":""));
   const members=data?.members||[];
   const employeeRoles=["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL"];
   const employees=members.filter(m=>(m.roles||[]).some(r=>employeeRoles.includes(r.role_code))).length;
