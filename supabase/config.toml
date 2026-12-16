@@ -92,3 +92,6 @@ verify_jwt = true
 
 [functions.set-agency-plus-price]
 verify_jwt = true
+
+[functions.manage-pdg-global-lockdown]
+verify_jwt = true
