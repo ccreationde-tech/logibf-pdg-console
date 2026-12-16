@@ -17,7 +17,11 @@ Deno.serve(async(req:Request)=>{
   const {data:{user},error:userErr}=await userClient.auth.getUser(auth.slice(7));
   if(userErr||!user?.email)return reply(401,{error:"Session invalide."});
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
-  const body=await req.json(),action=String(body?.action||"");
+  
+    const {data:globalControl,error:globalControlError}=await admin.from("pdg_global_controls").select("emergency_lockdown").eq("id",1).maybeSingle();
+    if(globalControlError||!globalControl)return reply(503,{error:"État du verrouillage général indisponible.",code:"GLOBAL_LOCK_STATE_UNAVAILABLE"});
+    if(globalControl.emergency_lockdown)return reply(423,{error:"ALERTE — VERROUILLAGE GÉNÉRAL. Les opérations administratives sont temporairement bloquées.",code:"GLOBAL_LOCKDOWN"});
+const body=await req.json(),action=String(body?.action||"");
   if(action==="accept"){
    const {data:allowed,error:rateError}=await admin.rpc("consume_pdg_invitation_accept_attempt",{p_user_id:user.id});
    if(rateError)return reply(500,{error:"Contrôle anti-abus temporairement indisponible."});
