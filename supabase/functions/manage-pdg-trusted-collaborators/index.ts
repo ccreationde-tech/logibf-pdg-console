@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
    if(!access?.length)return reply(403,{error:"Aucun accès Mon Cercle actif n'est associé à ce compte."});
    if(access.length>1)return reply(409,{error:"Plusieurs accès actifs ont été trouvés. Contacte le PDG pour régulariser la situation."});
    const a=access[0];
-   return reply(200,{active:true,collaborator:{id:a.id,display_name:a.display_name,invited_email:a.invited_email,allowed_modules:a.allowed_modules,expires_at:a.expires_at},workspace_status:"INTERFACE_EN_PREPARATION",message:"Accès reconnu. Les actions métier restent fermées tant que leurs contrôles de permission dédiés ne sont pas installés."});
+   return reply(200,{active:true,collaborator:{id:a.id,display_name:a.display_name,invited_email:a.invited_email,allowed_modules:a.allowed_modules,expires_at:a.expires_at},workspace_status:"ACTIVE_TASK_WORKFLOW",message:"Accès reconnu. Tu peux consulter les tâches attribuées par le PDG, les démarrer et transmettre des comptes rendus dans les rubriques autorisées."});
   }
   const {data:role,error:roleErr}=await admin.from("user_role_assignments").select("id").eq("user_id",user.id).eq("role_code","PDG_FONDATEUR").eq("is_active",true).is("revoked_at",null).maybeSingle();
   if(roleErr)return reply(500,{error:"Vérification des droits impossible."});
