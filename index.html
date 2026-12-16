@@ -60,7 +60,7 @@
  </form>
  <div id="globalLockMsg" class="notice hidden"></div>
 </div>
-<div id="dashboardCard" class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
+<div id="dashboardCard" class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="visitPublicSite" type="button" title="Le site public sera relié dès que l’application LOGIBF sera créée.">↗ VISITER LE SITE <span style="font-size:10px;opacity:.8">· BIENTÔT</span></button><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <section class="card" id="pdgFounderVault" style="border-color:var(--gold)">
 <div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;color:var(--gold)">Coffre stratégique et délégations PDG</h2><p class="muted">Décisions fondatrices privées et registre des délégations temporaires.</p></div><button class="secondary" id="refreshFounderTools" type="button">Actualiser</button></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -821,6 +821,7 @@ async function loadTrustedTasks(){
  }catch(e){el.textContent="Chargement des tâches impossible : "+e.message}
 }
 
+$("visitPublicSite").addEventListener("click",()=>{alert("Le site public LOGIBF est encore en préparation. Le bouton sera relié à l’adresse officielle dès que l’application sera créée et publiée.")});
 $("openMyCircle").addEventListener("click",async()=>{$("myCirclePanel").classList.remove("hidden");await loadMyCircle()});
 $("closeMyCircle").addEventListener("click",()=>$("myCirclePanel").classList.add("hidden"));
 $("refreshMyCircle").addEventListener("click",loadMyCircle);
