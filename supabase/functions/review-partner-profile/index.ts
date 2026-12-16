@@ -33,6 +33,9 @@ Deno.serve(async (req: Request) => {
       .eq("is_active", true).is("revoked_at", null).maybeSingle();
     if (pdgError) return reply(500, { error: "Vérification des droits PDG impossible." });
     if (!pdg) return reply(403, { error: "Action réservée au PDG Fondateur." });
+    const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+    if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
+    if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
     const body = await req.json();
     const partnerId = String(body.partner_id ?? "");
     const decision = String(body.decision ?? "");
