@@ -19,13 +19,9 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json(),action=String(body?.action||"");
   if(action==="accept"){
-   const now=Date.now();
-   const {data:attemptRow}=await admin.from("pdg_invitation_accept_attempts").select("window_started_at,attempts").eq("user_id",user.id).maybeSingle();
-   const windowStart=attemptRow?.window_started_at?new Date(attemptRow.window_started_at).getTime():0;
-   const count=windowStart && now-windowStart<15*60*1000 ? Number(attemptRow.attempts||0) : 0;
-   if(count>=5)return reply(429,{error:"Trop d'essais. Attends 15 minutes avant de réessayer."});
-   const nextWindow=count===0?new Date(now).toISOString():attemptRow.window_started_at;
-   await admin.from("pdg_invitation_accept_attempts").upsert({user_id:user.id,window_started_at:nextWindow,attempts:count+1,updated_at:new Date(now).toISOString()},{onConflict:"user_id"});
+   const {data:allowed,error:rateError}=await admin.rpc("consume_pdg_invitation_accept_attempt",{p_user_id:user.id});
+   if(rateError)return reply(500,{error:"Contrôle anti-abus temporairement indisponible."});
+   if(!allowed)return reply(429,{error:"Trop d'essais. Attends 15 minutes avant de réessayer."});
    const token=String(body.token||"").trim().toUpperCase().replace(/[-\s]/g,"");
    if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(token))return reply(400,{error:"Code invalide. Saisis les 8 caractères reçus du PDG."});
    const {data:inv,error}=await admin.from("pdg_trusted_collaborators").select("id,pdg_user_id,invited_email,expires_at,revoked_at,accepted_by").eq("invitation_token_hash",await sha256(token.toLowerCase())).maybeSingle();
