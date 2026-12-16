@@ -20,7 +20,7 @@
 .team-section{border:1px solid var(--line);border-radius:10px;padding:12px;background:#121722}
 .team-section b{color:var(--gold);display:block;margin-bottom:5px}
 @media(max-width:600px){.team-overlay{padding:8px}.team-panel{padding:14px;max-height:96vh}.team-head{top:-14px}.team-grid{grid-template-columns:1fr 1fr}.team-person{padding:9px;gap:8px}.team-avatar{width:42px;height:42px;flex-basis:42px}.team-person strong{font-size:12px}.team-person small{font-size:10px}}
-</style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>Espace PDG fondateur</h1><div class="sub">Commandement · Super administration</div>
+</style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn">Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="app" class="hidden"><section id="teamOverlay" class="team-overlay hidden" aria-hidden="true">
  <div class="team-panel" role="dialog" aria-modal="true" aria-labelledby="teamTitle">
@@ -32,7 +32,16 @@
  </div>
 </section>
 <div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
-<div class="card" id="pdgPersonalOptions"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Options personnelles du PDG</h2><p class="muted" style="margin:6px 0 0">Tes commandes privées, séparées des centres de gouvernance.</p></div><button class="secondary" id="openMyCircle" type="button">👥 MON CERCLE</button></div><p class="muted" style="margin-bottom:0">Cet emplacement sera réservé à tes réglages personnels et à la gestion des 3 accès de confiance. Il ne fera pas partie des 18 centres de gouvernance.</p></div>
+<section class="card" id="pdgFounderVault" style="border-color:var(--gold)">
+<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;color:var(--gold)">Coffre stratégique et délégations PDG</h2><p class="muted">Décisions fondatrices privées et registre des délégations temporaires.</p></div><button class="secondary" id="refreshFounderTools" type="button">Actualiser</button></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="module"><h3>Enregistrer une décision fondatrice</h3><form id="founderDecisionForm"><label>Titre de la décision</label><input id="founderDecisionTitle" maxlength="180" required placeholder="Ex. Organisation de la gouvernance LOGIBF"><label>Catégorie</label><select id="founderDecisionCategory" style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"><option value="STRATEGIQUE">Stratégique</option><option value="SECURITE">Sécurité</option><option value="OPERATIONS">Opérations</option><option value="FINANCES">Finances</option><option value="ORGANISATION">Organisation</option></select><label>Contenu de la décision</label><textarea id="founderDecisionBody" rows="5" maxlength="10000" required placeholder="Décris la décision, ses raisons et ses limites." style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"></textarea><button type="submit" id="saveFounderDecision">Enregistrer dans le coffre</button></form><div id="founderDecisionMsg" class="notice hidden"></div></div>
+<div class="module"><h3>Créer une délégation temporaire</h3><form id="founderDelegationForm"><label>Collaborateur interne</label><select id="founderDelegateUser" required style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"><option value="">Chargement des collaborateurs…</option></select><label>Rôle interne à déléguer</label><select id="founderDelegateRole" required style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"><option value="DIRECTEUR_OPERATIONS">Directeur des opérations</option><option value="ADMINISTRATEUR">Administrateur</option><option value="SPECIALISTE">Spécialiste</option><option value="PROFESSIONNEL">Professionnel</option><option value="AGENT_TERRAIN">Agent de terrain</option></select><label>Modules concernés (séparés par des virgules)</label><input id="founderDelegateModules" required maxlength="500" placeholder="MISSIONS, RAPPORTS, OPERATIONS"><label>Durée</label><select id="founderDelegateDuration" style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"><option value="4">4 heures</option><option value="24" selected>24 heures</option><option value="72">3 jours</option><option value="168">7 jours</option><option value="720">30 jours</option></select><label>Motif obligatoire</label><textarea id="founderDelegateReason" rows="3" maxlength="1000" required placeholder="Pourquoi cette délégation est-elle nécessaire ?" style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"></textarea><button type="submit" id="createFounderDelegation">Enregistrer la délégation</button></form><div id="founderDelegationMsg" class="notice hidden"></div></div>
+</div>
+<div class="notice">Important : le registre permet d'enregistrer, consulter et révoquer les délégations avec une date d'expiration. L'octroi effectif de permissions supplémentaires dans chaque espace n'est pas encore activé tant que les contrôles d'accès de tous les modules ne sont pas raccordés à ce registre. Une délégation ne peut jamais donner les pouvoirs du PDG.</div>
+<h3>Décisions stratégiques enregistrées</h3><div id="founderDecisions" class="muted">Chargement…</div>
+<h3 style="margin-top:20px">Délégations temporaires</h3><div id="founderDelegations" class="muted">Chargement…</div>
+</section><div class="card" id="pdgPersonalOptions"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Options personnelles du PDG</h2><p class="muted" style="margin:6px 0 0">Tes commandes privées, séparées des centres de gouvernance.</p></div><button class="secondary" id="openMyCircle" type="button">👥 MON CERCLE</button></div><p class="muted" style="margin-bottom:0">Cet emplacement sera réservé à tes réglages personnels et à la gestion des 3 accès de confiance. Il ne fera pas partie des 18 centres de gouvernance.</p></div>
 <section id="myCirclePanel" class="card hidden" style="border-color:var(--gold)">
 <div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0;color:var(--gold)">👥 MON CERCLE</h2><p class="muted" style="margin:6px 0 0">Gestion privée de tes 3 accès de confiance.</p></div><button class="secondary" id="closeMyCircle" type="button">Fermer</button></div>
 <div class="notice">Tu restes le seul PDG. Les personnes invitées n'obtiennent jamais tes droits de commandement. Pour le moment, cette rubrique gère les invitations et les autorisations prévues ; l'espace de travail délégué doit encore être construit avant qu'elles puissent agir dans LOGIBF.</div>
@@ -91,6 +100,10 @@ async function start(){
    finally{button.disabled=false;button.textContent="Se connecter"}
   };
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
+  $("refreshFounderTools").onclick=()=>loadFounderTools(client);
+  $("founderDecisionForm").onsubmit=async e=>{e.preventDefault();const b=$("saveFounderDecision");b.disabled=true;try{await founderGovernanceCall(client,{action:"create_decision",title:$("founderDecisionTitle").value,category:$("founderDecisionCategory").value,body:$("founderDecisionBody").value});$("founderDecisionForm").reset();msg("founderDecisionMsg","Décision enregistrée dans le coffre stratégique.");await loadFounderDecisions(client)}catch(err){msg("founderDecisionMsg","Enregistrement impossible : "+err.message)}finally{b.disabled=false}};
+  $("founderDelegationForm").onsubmit=async e=>{e.preventDefault();const b=$("createFounderDelegation");b.disabled=true;try{const modules=$("founderDelegateModules").value.split(",").map(x=>x.trim()).filter(Boolean);await founderGovernanceCall(client,{action:"create_delegation",user_id:$("founderDelegateUser").value,role_code:$("founderDelegateRole").value,modules,duration_hours:Number($("founderDelegateDuration").value),reason:$("founderDelegateReason").value});$("founderDelegationForm").reset();$("founderDelegateDuration").value="24";msg("founderDelegationMsg","Délégation enregistrée. Elle reste sans effet d'accès supplémentaire tant que les espaces ne sont pas raccordés.");await loadFounderDelegations(client)}catch(err){msg("founderDelegationMsg","Création impossible : "+err.message)}finally{b.disabled=false}};
+
   $("loadUsers").onclick=()=>loadUsers(client);
   $("loadSecurityIncidents").onclick=()=>loadSecurityIncidents(client);
   $("loadEmergencies").onclick=()=>loadEmergencies(client);
@@ -605,6 +618,7 @@ async function refresh(client){
   msg("appMsg","Espace PDG connecté.");
   await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client),loadAgencies(client),loadFinance(client),loadClaims(client),loadRoleRequests(client),loadModerationListings(client),loadNotifications(client),loadSecurityIncidents(client),loadEmergencies(client)]);
   await loadGovernanceReport(client);
+  await loadFounderTools(client);
  }catch(e){msg("appMsg","Chargement du tableau de bord : "+(e.message||e))}
 }
 
@@ -652,6 +666,33 @@ $("securityIncidentForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const b=$("createSecurityIncident");b.disabled=true;b.textContent="Enregistrement…";
  try{const client=window.logibfPdgClient;if(!client)throw Error("Session PDG introuvable.");await securityIncidentCall(client,{action:"create",title:$("securityIncidentTitle").value,description:$("securityIncidentDescription").value,incident_type:$("securityIncidentType").value,severity:$("securityIncidentSeverity").value,source_reference:$("securityIncidentReference").value});$("securityIncidentForm").reset();$("securityIncidentSeverity").value="MOYENNE";msg("securityIncidentMsg","Incident enregistré et ajouté au journal d'audit.");await loadSecurityIncidents(client)}catch(e){msg("securityIncidentMsg","Enregistrement impossible : "+e.message)}finally{b.disabled=false;b.textContent="Enregistrer l'incident"}
 });
+
+
+async function founderGovernanceCall(client,payload){
+ const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Session expirée. Reconnecte-toi.");
+ const {data,error}=await client.functions.invoke("manage-pdg-governance",{body:payload});
+ if(error)throw Error(error.message||"Service de gouvernance indisponible.");if(data?.error)throw Error(data.error);return data;
+}
+async function loadFounderDecisions(client){
+ const el=$("founderDecisions");el.textContent="Chargement des décisions…";
+ try{const d=await founderGovernanceCall(client,{action:"list_decisions"}),rows=d.decisions||[];
+ if(!rows.length){el.textContent="Aucune décision enregistrée pour le moment.";return}
+ el.innerHTML=rows.map(x=>"<div class='op-item'><div class='row' style='justify-content:space-between'><strong>"+esc(x.decision_title)+"</strong><span>"+esc(x.decision_status)+"</span></div><small class='muted'>"+esc(x.category)+" · "+esc(new Date(x.created_at).toLocaleString("fr-FR"))+"</small><p class='muted' style='white-space:pre-wrap'>"+esc(x.decision_body)+"</p><div class='row'><button type='button' class='secondary' data-decision-id='"+esc(x.id)+"' data-decision-status='ACTIVE'>Réactiver</button><button type='button' class='secondary' data-decision-id='"+esc(x.id)+"' data-decision-status='REMPLACEE'>Remplacer</button><button type='button' class='secondary' data-decision-id='"+esc(x.id)+"' data-decision-status='ANNULEE'>Annuler</button></div></div>").join("");
+ el.querySelectorAll("[data-decision-id]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirmer ce changement de statut ?"))return;try{await founderGovernanceCall(client,{action:"update_decision_status",id:b.dataset.decisionId,status:b.dataset.decisionStatus});await loadFounderDecisions(client)}catch(e){alert(e.message)}});
+ }catch(e){el.textContent="Coffre stratégique indisponible : "+e.message}
+}
+async function loadFounderDelegations(client){
+ const el=$("founderDelegations");el.textContent="Chargement des délégations…";
+ try{const d=await founderGovernanceCall(client,{action:"list_delegations"}),rows=d.delegations||[];
+ if(!rows.length){el.textContent="Aucune délégation enregistrée.";return}
+ el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Collaborateur</th><th>Rôle</th><th>Modules</th><th>Échéance</th><th>État</th><th>Action</th></tr></thead><tbody>"+rows.map(x=>{const p=x.delegatee_profile||{};const state=x.revoked_at?"Révoquée":x.currently_valid?"Active (registre)":new Date(x.expires_at)<=new Date()?"Expirée":"À venir";return "<tr><td>"+esc(p.full_name||p.email||x.delegatee_user_id)+"<br><small>"+esc(p.email||"")+"</small></td><td>"+esc(x.delegated_role_code)+"</td><td>"+esc((x.delegated_modules||[]).join(", "))+"</td><td>"+esc(new Date(x.expires_at).toLocaleString("fr-FR"))+"</td><td>"+esc(state)+"</td><td>"+(!x.revoked_at&&new Date(x.expires_at)>new Date()?"<button type='button' class='secondary' data-revoke-delegation='"+esc(x.id)+"'>Révoquer</button>":"—")+"</td></tr>"}).join("")+"</tbody></table></div>";
+ el.querySelectorAll("[data-revoke-delegation]").forEach(b=>b.onclick=async()=>{if(!confirm("Révoquer immédiatement cette délégation ?"))return;try{await founderGovernanceCall(client,{action:"revoke_delegation",id:b.dataset.revokeDelegation});await loadFounderDelegations(client)}catch(e){alert(e.message)}});
+ }catch(e){el.textContent="Registre des délégations indisponible : "+e.message}
+}
+async function loadFounderTools(client){
+ try{const d=await command(client,"team"),members=d.members||[];const select=$("founderDelegateUser");select.innerHTML="<option value=''>Choisir un collaborateur</option>"+members.filter(m=>m.account_status==="ACTIF"&&(m.roles||[]).some(r=>["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL","AGENT_TERRAIN"].includes(r.role_code))).map(m=>"<option value='"+esc(m.user_id)+"'>"+esc(m.full_name||m.email||m.user_id)+" · "+esc((m.roles||[]).map(r=>r.role_code).join(", "))+"</option>").join("");if(select.options.length===1)select.innerHTML="<option value=''>Aucun collaborateur interne actif pour le moment</option>"}catch(e){$("founderDelegateUser").innerHTML="<option value=''>Liste indisponible</option>"}
+ await Promise.all([loadFounderDecisions(client),loadFounderDelegations(client)]);
+}
 
 start();
 </script></body></html>
