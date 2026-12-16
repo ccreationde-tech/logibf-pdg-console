@@ -16,12 +16,31 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:pdg,error:roleError}=await admin.from("user_role_assignments").select("id").eq("user_id",authData.user.id).eq("role_code","PDG_FONDATEUR").eq("is_active",true).is("revoked_at",null).maybeSingle();
   if(roleError)return reply(500,{error:"Vérification des droits impossible."});
-  if(!pdg)return reply(403,{error:"Accès réservé au PDG Fondateur."});
+  const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+  if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
+  if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
   const {data:profile,error:profileError}=await admin.from("user_profiles").select("user_id,full_name,email,phone,city,account_status,created_at").eq("user_id",authData.user.id).maybeSingle();
   if(profileError)return reply(500,{error:"Lecture du profil PDG impossible."});
   const body=req.method==="POST"?await req.json().catch(()=>({})): {};
   const params=new URL(req.url).searchParams;
   const action=String(body.action??params.get("action")??"overview");
+  if(action==="team"){
+   const internalRoles=["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL","AGENT_TERRAIN","AGENT_IMMOBILIER"];
+   const {data:assignments,error:assignError}=await admin.from("user_role_assignments").select("id,user_id,role_code,assigned_at").in("role_code",internalRoles).eq("is_active",true).is("revoked_at",null).order("assigned_at",{ascending:false}).limit(500);
+   if(assignError)return reply(500,{error:"Lecture des rôles de l'équipe impossible."});
+   const ids=[...new Set((assignments??[]).map(x=>x.user_id))];
+   const {data:profiles,error:profilesError}=ids.length?await admin.from("user_profiles").select("user_id,full_name,email,phone,city,account_status,avatar_path,created_at").in("user_id",ids):{data:[],error:null};
+   if(profilesError)return reply(500,{error:"Lecture des profils de l'équipe impossible."});
+   const members=await Promise.all((profiles??[]).map(async p=>{
+    let avatar_url=null;
+    if(p.avatar_path){
+     const {data:signed}=await admin.storage.from("logibf-profile-avatars").createSignedUrl(p.avatar_path,3600);
+     avatar_url=signed?.signedUrl??null;
+    }
+    return {...p,avatar_url,roles:(assignments??[]).filter(a=>a.user_id===p.user_id).map(a=>({id:a.id,role_code:a.role_code,assigned_at:a.assigned_at}))};
+   }));
+   return reply(200,{members,total:members.length});
+  }
   if(action==="users"){
    const limit=Math.min(100,Math.max(1,Number(body.limit??params.get("limit")??50)||50)),offset=Math.max(0,Number(body.offset??params.get("offset")??0)||0);
    const {data,error,count}=await admin.from("user_profiles").select("user_id,full_name,email,phone,city,account_status,created_at,updated_at",{count:"exact"}).order("created_at",{ascending:false}).range(offset,offset+limit-1);
@@ -31,11 +50,43 @@ Deno.serve(async(req:Request)=>{
    if(rolesError)return reply(500,{error:"Lecture des rôles impossible."});
    return reply(200,{users:(data??[]).map(p=>({...p,roles:(roles??[]).filter(r=>r.user_id===p.user_id).map(r=>r.role_code)})),total:count??0,limit,offset});
   }
+  if(action==="set_user_status"){
+   const targetId=String(body.user_id??"").trim();
+   const nextStatus=String(body.account_status??"").trim();
+   const reason=String(body.reason??"").trim();
+   if(!targetId||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(targetId))return reply(400,{error:"Identifiant utilisateur invalide."});
+   if(!["ACTIF","SUSPENDU","BLOQUE"].includes(nextStatus))return reply(400,{error:"État demandé non autorisé."});
+   if(reason.length<8||reason.length>1000)return reply(400,{error:"Indique un motif de 8 à 1 000 caractères."});
+   if(targetId===authData.user.id)return reply(403,{error:"Le PDG ne peut pas suspendre ou bloquer son propre compte depuis cet espace."});
+   const {data:target,error:targetError}=await admin.from("user_profiles").select("user_id,full_name,email,account_status").eq("user_id",targetId).maybeSingle();
+   if(targetError)return reply(500,{error:"Lecture du compte cible impossible."});
+   if(!target)return reply(404,{error:"Utilisateur introuvable."});
+   const {data:targetPdg,error:targetPdgError}=await admin.from("user_role_assignments").select("id").eq("user_id",targetId).eq("role_code","PDG_FONDATEUR").eq("is_active",true).is("revoked_at",null).limit(1);
+   if(targetPdgError)return reply(500,{error:"Vérification du rôle du compte cible impossible."});
+   if((targetPdg??[]).length)return reply(403,{error:"Un compte PDG fondateur ne peut pas être suspendu depuis la gestion générale des utilisateurs."});
+   if(target.account_status===nextStatus)return reply(200,{success:true,unchanged:true,user_id:targetId,account_status:nextStatus});
+   const authUpdate=await admin.auth.admin.updateUserById(targetId,{ban_duration:nextStatus==="ACTIF"?"none":"876000h"});
+   if(authUpdate.error)return reply(500,{error:"Modification de l'accès à la connexion impossible : "+authUpdate.error.message});
+   const {data:updated,error:updateError}=await admin.from("user_profiles").update({account_status:nextStatus,updated_at:new Date().toISOString()}).eq("user_id",targetId).select("user_id,full_name,email,account_status").maybeSingle();
+   if(updateError||!updated){
+    if(nextStatus==="ACTIF")await admin.auth.admin.updateUserById(targetId,{ban_duration:"876000h"});
+    else await admin.auth.admin.updateUserById(targetId,{ban_duration:"none"});
+    return reply(500,{error:"Le statut du profil n'a pas pu être enregistré. L'accès de connexion a été restauré à son état précédent autant que possible."});
+   }
+   const {error:auditError}=await admin.from("audit_logs").insert({actor_user_id:authData.user.id,action_code:nextStatus==="ACTIF"?"USER_ACCOUNT_RESTORED":nextStatus==="BLOQUE"?"USER_ACCOUNT_BLOCKED":"USER_ACCOUNT_SUSPENDED",target_table:"user_profiles",target_id:targetId,before_data:{account_status:target.account_status},after_data:{account_status:nextStatus,reason}});
+   if(auditError)return reply(500,{error:"Statut appliqué, mais l'écriture du journal d'audit a échoué. Préviens l'équipe technique."});
+   return reply(200,{success:true,user:updated,reason});
+  }
   if(action==="audit"){
    const limit=Math.min(100,Math.max(1,Number(body.limit??params.get("limit")??50)||50)),offset=Math.max(0,Number(body.offset??params.get("offset")??0)||0);
    const {data,error,count}=await admin.from("audit_logs").select("id,actor_user_id,action_code,target_table,target_id,before_data,after_data,created_at",{count:"exact"}).order("created_at",{ascending:false}).range(offset,offset+limit-1);
    if(error)return reply(500,{error:"Lecture du journal d'audit impossible."});
-   return reply(200,{audit_logs:data??[],total:count??0,limit,offset});
+   const actorIds=[...new Set((data??[]).map(x=>x.actor_user_id).filter(Boolean))];
+   const {data:actors,error:actorsError}=actorIds.length?await admin.from("user_profiles").select("user_id,full_name,email").in("user_id",actorIds):{data:[],error:null};
+   if(actorsError)return reply(500,{error:"Lecture des auteurs du journal impossible."});
+   const actorMap=new Map((actors??[]).map(x=>[x.user_id,{full_name:x.full_name,email:x.email}]));
+   const enriched=(data??[]).map(row=>({...row,actor_profile:row.actor_user_id?actorMap.get(row.actor_user_id)??null:null}));
+   return reply(200,{audit_logs:enriched,total:count??0,limit,offset});
   }
   if(action!=="overview")return reply(400,{error:"Action inconnue."});
   const tables=["user_profiles","listings","agencies","role_access_requests","claims","internal_missions","payment_transactions","expenses","contact_requests"];
