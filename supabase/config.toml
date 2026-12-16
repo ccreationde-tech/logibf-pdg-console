@@ -1,4 +1,4 @@
-project_id = "logibf"
+project_id = "fgeqadbpkhipltngpubo"
 
 [functions.activate-agency-subscription]
 verify_jwt = true
@@ -43,6 +43,27 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.manage-partner-profile]
+verify_jwt = true
+
+[functions.manage-pdg-communications]
+verify_jwt = true
+
+[functions.manage-pdg-emergencies]
+verify_jwt = true
+
+[functions.manage-pdg-finances]
+verify_jwt = true
+
+[functions.manage-pdg-governance]
+verify_jwt = true
+
+[functions.manage-pdg-security-incidents]
+verify_jwt = true
+
+[functions.manage-pdg-technical-health]
+verify_jwt = true
+
+[functions.manage-pdg-trusted-collaborators]
 verify_jwt = true
 
 [functions.moderate-listings]
