@@ -201,7 +201,7 @@ async function start(){
   $("globalLockDeactivateForm").addEventListener("submit",async ev=>{ev.preventDefault();if(!confirm("Confirmer le DÉVERROUILLAGE de LOGIBF ?"))return;const b=$("globalLockDeactivateForm").querySelector("button");b.disabled=true;try{const d=await globalLockCall(client,"deactivate",{reason:$("globalUnlockReason").value,confirmation:$("globalUnlockPhrase").value.trim()});msg("globalLockMsg",d.message||"Verrouillage désactivé.");$("globalUnlockReason").value="";$("globalUnlockPhrase").value="";await refresh(client)}catch(e){msg("globalLockMsg",e.message)}finally{b.disabled=false}});
   $("teamOverlay").addEventListener("click",ev=>{if(ev.target.id==="teamOverlay"){$("teamOverlay").classList.add("hidden");$("teamOverlay").setAttribute("aria-hidden","true")}});
 
-  $("loadAudit").onclick=async()=>{try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[])}catch(e){msg("appMsg","Journal : "+e.message)}};
+  $("loadAudit").onclick=()=>loadAudit(client);
   $("loadInvitations").onclick=()=>loadInvitations(client);
   $("loadActiveStaffRoles").onclick=()=>loadActiveStaffRoles(client);
   $("loadMissions").onclick=()=>loadMissions(client);
@@ -480,8 +480,33 @@ async function loadUsers(client){
  try{const d=await command(client,"users");renderUsers(d.users||d.data||[]);}
  catch(e){$("users").textContent="Impossible de charger les utilisateurs : "+e.message;}
 }
+function renderAudit(rows){
+ const el=$("audit");
+ if(!Array.isArray(rows)||!rows.length){el.textContent="Aucune opération enregistrée dans le journal.";return}
+ const labels={id:"Référence",created_at:"Date",action:"Action",event_type:"Événement",actor_id:"Auteur (ID)",actor_email:"E-mail",actor_profile:"Auteur",target_id:"Élément concerné",details:"Détails",metadata:"Informations",ip_address:"Adresse IP"};
+ const keys=Object.keys(rows[0]);
+ const toolbar=document.createElement("div");toolbar.className="row";toolbar.style.margin="0 0 12px";
+ const search=document.createElement("input");search.type="search";search.placeholder="Rechercher une action, un auteur, une date…";search.setAttribute("aria-label","Rechercher dans le journal d'audit");search.style.flex="1";search.style.minWidth="220px";
+ const count=document.createElement("span");count.className="muted";count.style.alignSelf="center";
+ const tableHost=document.createElement("div");tableHost.style.overflow="auto";
+ toolbar.append(search,count);el.replaceChildren(toolbar,tableHost);
+ const format=(v,k)=>{
+  if(v===null||v===undefined||v==="")return "—";
+  if(k==="created_at"||k.endsWith("_at")||k.endsWith("_on")){const d=new Date(v);if(!Number.isNaN(d.getTime()))return d.toLocaleString("fr-FR")}
+  if(typeof v==="object")return JSON.stringify(v);
+  return String(v);
+ };
+ const draw=()=>{
+  const q=search.value.trim().toLocaleLowerCase("fr");
+  const filtered=rows.filter(row=>keys.some(k=>(labels[k]||k).toLocaleLowerCase("fr").includes(q)||format(row[k],k).toLocaleLowerCase("fr").includes(q)));
+  count.textContent=filtered.length+" / "+rows.length+" opération(s)";
+  if(!filtered.length){tableHost.textContent="Aucun résultat pour cette recherche.";return}
+  tableHost.innerHTML="<table><thead><tr>"+keys.map(k=>"<th>"+esc(labels[k]||k)+"</th>").join("")+"</tr></thead><tbody>"+filtered.map(row=>"<tr>"+keys.map(k=>"<td>"+esc(k==="actor_profile"&&row[k]&&typeof row[k]==="object"?[row[k].full_name,row[k].email].filter(Boolean).join(" · "):format(row[k],k))+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+ };
+ search.addEventListener("input",draw);draw();
+}
 async function loadAudit(client){
- try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[]);}
+ try{const d=await command(client,"audit");renderAudit(d.audit_logs||d.logs||d.audit||d.data||[]);}
  catch(e){$("audit").textContent="Impossible de charger le journal : "+e.message;}
 }
 function renderMissions(rows){
