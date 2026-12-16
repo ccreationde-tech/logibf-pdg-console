@@ -63,6 +63,9 @@ verify_jwt = true
 [functions.manage-pdg-technical-health]
 verify_jwt = true
 
+[functions.manage-pdg-trusted-collaborator-tasks]
+verify_jwt = true
+
 [functions.manage-pdg-trusted-collaborators]
 verify_jwt = true
 
