@@ -22,6 +22,21 @@
 @media(max-width:600px){.team-overlay{padding:8px}.team-panel{padding:14px;max-height:96vh}.team-head{top:-14px}.team-grid{grid-template-columns:1fr 1fr}.team-person{padding:9px;gap:8px}.team-avatar{width:42px;height:42px;flex-basis:42px}.team-person strong{font-size:12px}.team-person small{font-size:10px}}
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn">Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
+<section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
+ <h2 style="color:var(--gold)">Sécurité renforcée · Double authentification</h2>
+ <p id="mfaIntro" class="muted">L'accès au commandement LOGIBF nécessite une validation supplémentaire.</p>
+ <div id="mfaEnrollBox" class="hidden">
+  <p>1. Scanne ce QR code avec Google Authenticator, Microsoft Authenticator ou une application TOTP compatible.</p>
+  <img id="mfaQr" alt="QR code de configuration" style="display:block;max-width:240px;width:100%;background:white;padding:10px;border-radius:12px;margin:12px auto">
+  <p class="muted">Si le scan ne fonctionne pas, saisis cette clé manuellement dans ton application :</p>
+  <code id="mfaSecret" style="display:block;overflow-wrap:anywhere;background:#080b11;padding:12px;border-radius:9px;color:var(--gold)"></code>
+  <p class="muted">Garde cette clé secrète. Ne la partage avec personne.</p>
+ </div>
+ <label for="mfaCode">2. Code à 6 chiffres de ton application</label>
+ <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+ <button id="mfaVerify" type="button">Valider et ouvrir mon espace</button>
+ <div id="mfaMsg" class="notice hidden"></div>
+</section>
 <section id="app" class="hidden"><section id="teamOverlay" class="team-overlay hidden" aria-hidden="true">
  <div class="team-panel" role="dialog" aria-modal="true" aria-labelledby="teamTitle">
   <div class="team-head"><div><h2 id="teamTitle" style="margin:0">Équipes et agents LOGIBF</h2><p class="muted" style="margin:5px 0 0">Comptes réels disposant d'un rôle d'équipe actif.</p></div><button class="secondary" id="closeTeam" type="button">Fermer</button></div>
@@ -76,6 +91,49 @@ const SUPABASE_URL="https://fgeqadbpkhipltngpubo.supabase.co",SUPABASE_KEY="sb_p
 const $=id=>document.getElementById(id);
 function msg(id,t){$(id).textContent=t;$(id).classList.remove("hidden")}
 function show(on){$("login").classList.toggle("hidden",on);$("app").classList.toggle("hidden",!on)}
+async function ensurePdgMfa(client){
+ const {data:aal,error:aalError}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError)throw aalError;
+ if(aal?.currentLevel==="aal2")return;
+ const {data:factorsData,error:factorsError}=await client.auth.mfa.listFactors();
+ if(factorsError)throw factorsError;
+ const verified=(factorsData.totp||[]).find(x=>x.status==="verified");
+ let factorId=verified?.id||"";
+ if(!verified){
+  const pending=(factorsData.totp||[]).filter(x=>x.status!=="verified");
+  for(const factor of pending){await client.auth.mfa.unenroll({factorId:factor.id});}
+  const {data:enrolled,error:enrollError}=await client.auth.mfa.enroll({factorType:"totp",friendlyName:"LOGIBF PDG"});
+  if(enrollError)throw enrollError;
+  factorId=enrolled.id;
+  $("mfaQr").src=enrolled.totp.qr_code;
+  $("mfaSecret").textContent=enrolled.totp.secret;
+  $("mfaEnrollBox").classList.remove("hidden");
+  $("mfaIntro").textContent="Configure ton application d'authentification avant d'accéder au commandement.";
+ }else{
+  $("mfaEnrollBox").classList.add("hidden");
+  $("mfaIntro").textContent="Saisis le code temporaire de ton application d'authentification.";
+ }
+ $("login").classList.add("hidden");$("app").classList.add("hidden");$("mfaGate").classList.remove("hidden");
+ $("mfaCode").value="";$("mfaMsg").classList.add("hidden");
+ return await new Promise((resolve,reject)=>{
+  $("mfaVerify").onclick=async()=>{
+   const button=$("mfaVerify"),code=$("mfaCode").value.trim();
+   if(!/^\\d{6}$/.test(code)){msg("mfaMsg","Saisis le code à 6 chiffres.");return;}
+   button.disabled=true;button.textContent="Vérification…";
+   try{
+    const challenge=await client.auth.mfa.challenge({factorId});
+    if(challenge.error)throw challenge.error;
+    const result=await client.auth.mfa.verify({factorId,challengeId:challenge.data.id,code});
+    if(result.error)throw result.error;
+    const {data:verifiedAal,error:verifyAalError}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(verifyAalError)throw verifyAalError;
+    if(verifiedAal?.currentLevel!=="aal2")throw Error("La double authentification n'est pas encore validée. Réessaie.");
+    $("mfaGate").classList.add("hidden");resolve(true);
+   }catch(e){msg("mfaMsg",e.message||"Code invalide. Réessaie.");}
+   finally{button.disabled=false;button.textContent="Valider et ouvrir mon espace";}
+  };
+ });
+}
 function loadSdk(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(Error("Chargement impossible"));document.head.appendChild(s)})}
 async function start(){
  const button=$("signIn");button.disabled=true;button.textContent="Chargement sécurisé…";
@@ -94,7 +152,8 @@ async function start(){
     const {data,error}=await client.auth.signInWithPassword({email,password});
     if(error)throw error;
     if(!data.session)throw Error("Connexion non confirmée. Réessaie.");
-    show(true);msg("appMsg","Connexion réussie. Chargement de ton espace PDG…");
+    await ensurePdgMfa(client);
+    show(true);msg("appMsg","Double authentification validée. Chargement de ton espace PDG…");
     await refresh(client);
    }catch(e){msg("loginMsg","Connexion impossible : "+(e.message||"Erreur inconnue"))}
    finally{button.disabled=false;button.textContent="Se connecter"}
