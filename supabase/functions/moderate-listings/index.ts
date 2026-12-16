@@ -28,6 +28,10 @@ Deno.serve(async (req: Request) => {
     const user = authData.user;
     if (authError || !user) return reply(401, { error: "Session invalide." });
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const {data:globalControl,error:globalControlError}=await admin.from("pdg_global_controls").select("emergency_lockdown").eq("id",1).maybeSingle();
+    if(globalControlError||!globalControl)return reply(503,{error:"État du verrouillage général indisponible.",code:"GLOBAL_LOCK_STATE_UNAVAILABLE"});
+    if(globalControl.emergency_lockdown)return reply(423,{error:"ALERTE — VERROUILLAGE GÉNÉRAL. Les opérations administratives sont temporairement bloquées.",code:"GLOBAL_LOCKDOWN"});
+
     const { data: pdg, error: pdgError } = await admin.from("user_role_assignments")
       .select("id").eq("user_id", user.id).eq("role_code", "PDG_FONDATEUR")
       .eq("is_active", true).is("revoked_at", null).maybeSingle();
