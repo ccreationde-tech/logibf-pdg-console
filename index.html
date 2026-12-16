@@ -118,7 +118,7 @@ async function ensurePdgMfa(client){
  return await new Promise((resolve,reject)=>{
   $("mfaVerify").onclick=async()=>{
    const button=$("mfaVerify"),code=$("mfaCode").value.trim();
-   if(!/^\\d{6}$/.test(code)){msg("mfaMsg","Saisis le code à 6 chiffres.");return;}
+   if(!/^\d{6}$/.test(code)){msg("mfaMsg","Saisis le code à 6 chiffres.");return;}
    button.disabled=true;button.textContent="Vérification…";
    try{
     const challenge=await client.auth.mfa.challenge({factorId});
