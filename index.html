@@ -46,7 +46,7 @@
   <div class="row" style="margin-top:14px"><button class="secondary" id="refreshTeam" type="button">Actualiser la liste</button></div>
  </div>
 </section>
-<div class="card" style="border:2px solid #b91c1c">
+<div id="globalLockCard" class="card" style="border:2px solid #b91c1c">
  <div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0;color:#ef4444">🚨 ALERTE — VERROUILLAGE GÉNÉRAL</h2><button class="secondary" id="refreshGlobalLock" type="button">Actualiser</button></div>
  <div id="globalLockStatus" class="notice" style="margin:14px 0">Vérification de l'état de sécurité…</div>
  <p class="muted">En cas de menace grave, cette commande bloque les opérations administratives LOGIBF. Le tableau de bord et cette commande de déverrouillage restent accessibles au PDG après double authentification.</p>
@@ -60,7 +60,7 @@
  </form>
  <div id="globalLockMsg" class="notice hidden"></div>
 </div>
-<div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
+<div id="dashboardCard" class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <section class="card" id="pdgFounderVault" style="border-color:var(--gold)">
 <div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;color:var(--gold)">Coffre stratégique et délégations PDG</h2><p class="muted">Décisions fondatrices privées et registre des délégations temporaires.</p></div><button class="secondary" id="refreshFounderTools" type="button">Actualiser</button></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -728,9 +728,11 @@ async function refresh(client){
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   renderCenters(d.centers||[],d.operation_summary||{});
   if(lock.active){
-   msg("appMsg","ALERTE — VERROUILLAGE GÉNÉRAL ACTIF. Les modules administratifs sont bloqués. Vérifie la situation avant de déverrouiller.");
+   document.querySelectorAll("#app > div.card").forEach(card=>{if(!["globalLockCard","dashboardCard"].includes(card.id))card.classList.add("hidden")});
+   msg("appMsg","ALERTE — VERROUILLAGE GÉNÉRAL ACTIF. Les modules administratifs sont masqués et bloqués. Vérifie la situation avant de déverrouiller.");
    return;
   }
+  document.querySelectorAll("#app > div.card").forEach(card=>card.classList.remove("hidden"));
   msg("appMsg","Espace PDG connecté.");
   await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client),loadAgencies(client),loadFinance(client),loadClaims(client),loadRoleRequests(client),loadModerationListings(client),loadNotifications(client),loadSecurityIncidents(client),loadEmergencies(client)]);
   await loadGovernanceReport(client);
