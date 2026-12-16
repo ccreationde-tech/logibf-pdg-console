@@ -56,10 +56,76 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (pdgError) return reply(500, { error: "Vérification des droits impossible." });
-    if (!pdgRole) return reply(403, { error: "Accès réservé au PDG Fondateur." });
+      const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
+      if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
+      if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
 
     const body = await req.json();
     const action = body?.action;
+
+    if (action === "active_roles") {
+      const staffRoles = ["DIRECTEUR_OPERATIONS", "ADMINISTRATEUR", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
+      const { data: assignments, error: assignmentError } = await admin
+        .from("user_role_assignments")
+        .select("id,user_id,role_code,assigned_at")
+        .in("role_code", staffRoles)
+        .eq("is_active", true)
+        .is("revoked_at", null)
+        .order("assigned_at", { ascending: false })
+        .limit(200);
+      if (assignmentError) return reply(500, { error: "Lecture des accès actifs impossible." });
+      const ids = [...new Set((assignments ?? []).map((row) => row.user_id))];
+      if (!ids.length) return reply(200, { assignments: [] });
+      const { data: profiles, error: profileError } = await admin
+        .from("user_profiles")
+        .select("user_id,full_name,email,account_status")
+        .in("user_id", ids);
+      if (profileError) return reply(500, { error: "Lecture des profils impossible." });
+      const profileMap = new Map((profiles ?? []).map((p) => [p.user_id, p]));
+      const rows = (assignments ?? []).map((row) => ({
+        ...row,
+        profile: profileMap.get(row.user_id) ?? null
+      }));
+      return reply(200, { assignments: rows, limited: rows.length === 200 });
+    }
+
+    if (action === "revoke_role") {
+      const id = String(body.assignment_id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return reply(400, { error: "Identifiant de rôle invalide." });
+      }
+      const staffRoles = ["DIRECTEUR_OPERATIONS", "ADMINISTRATEUR", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
+      const { data: assignment, error: lookupError } = await admin
+        .from("user_role_assignments")
+        .select("id,user_id,role_code,is_active,revoked_at")
+        .eq("id", id)
+        .in("role_code", staffRoles)
+        .eq("is_active", true)
+        .is("revoked_at", null)
+        .maybeSingle();
+      if (lookupError) return reply(500, { error: "Vérification du rôle impossible." });
+      if (!assignment) return reply(404, { error: "Accès interne actif introuvable." });
+      const { data: profile, error: profileError } = await admin
+        .from("user_profiles").select("full_name,email").eq("user_id", assignment.user_id).maybeSingle();
+      if (profileError) return reply(500, { error: "Vérification du compte impossible." });
+      const { data: revoked, error: revokeError } = await admin
+        .from("user_role_assignments")
+        .update({ is_active: false, revoked_at: new Date().toISOString() })
+        .eq("id", id).eq("is_active", true).is("revoked_at", null)
+        .select("id,user_id,role_code").maybeSingle();
+      if (revokeError) return reply(500, { error: "Révocation du rôle impossible." });
+      if (!revoked) return reply(409, { error: "Cet accès a déjà été modifié." });
+      const { error: auditError } = await admin.from("audit_logs").insert({
+        actor_user_id: user.id,
+        action_code: "INTERNAL_STAFF_ROLE_REVOKED",
+        target_table: "user_role_assignments",
+        target_id: id,
+        before_data: { user_id: assignment.user_id, role_code: assignment.role_code, is_active: true },
+        after_data: { is_active: false, revoked_at: new Date().toISOString(), full_name: profile?.full_name ?? null, email: profile?.email ?? null }
+      });
+      if (auditError) return reply(500, { error: "Accès révoqué, mais le journal d'audit n'a pas pu être écrit." });
+      return reply(200, { revoked: true, role_code: assignment.role_code });
+    }
 
     if (action === "list") {
       const limit = Math.min(100, Math.max(1, Number(body.limit ?? 50) || 50));
@@ -76,7 +142,7 @@ Deno.serve(async (req: Request) => {
     if (action === "create") {
       const email = String(body.email ?? "").trim().toLowerCase();
       const role = String(body.role ?? "");
-      const allowed = ["DIRECTEUR_OPERATIONS", "ADMIN", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
+      const allowed = ["DIRECTEUR_OPERATIONS", "ADMINISTRATEUR", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
       const hours = Number(body.expires_in_hours ?? 72);
       const permissions = body.permissions ?? {};
 
@@ -112,13 +178,17 @@ Deno.serve(async (req: Request) => {
         return reply(500, { error: "Impossible de créer l'invitation." });
       }
 
-      await admin.from("audit_logs").insert({
+      const { error: auditError } = await admin.from("audit_logs").insert({
         actor_user_id: user.id,
         action_code: "INTERNAL_STAFF_INVITATION_CREATED",
         target_table: "internal_staff_invitations",
         target_id: invitation.id,
         after_data: { invited_email: email, role, expires_at: expiresAt },
       });
+      if (auditError) {
+        await admin.from("internal_staff_invitations").delete().eq("id", invitation.id).is("accepted_at", null);
+        return reply(500, { error: "Invitation non finalisée : journalisation impossible. Réessaie." });
+      }
 
       return reply(201, {
         invitation,
@@ -143,13 +213,16 @@ Deno.serve(async (req: Request) => {
       if (error) return reply(500, { error: "Révocation impossible." });
       if (!invitation) return reply(404, { error: "Invitation introuvable, déjà acceptée ou déjà révoquée." });
 
-      await admin.from("audit_logs").insert({
+      const { error: auditError } = await admin.from("audit_logs").insert({
         actor_user_id: user.id,
         action_code: "INTERNAL_STAFF_INVITATION_REVOKED",
         target_table: "internal_staff_invitations",
         target_id: id,
         after_data: { invited_email: invitation.invited_email },
       });
+      if (auditError) {
+        return reply(500, { error: "Invitation révoquée, mais journalisation impossible. Vérification technique requise." });
+      }
       return reply(200, { revoked: true });
     }
 
