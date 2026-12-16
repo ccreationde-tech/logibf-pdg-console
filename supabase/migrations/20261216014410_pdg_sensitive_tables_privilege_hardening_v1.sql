@@ -1,0 +1,12 @@
+revoke all privileges on table public.pdg_trusted_collaborators from anon, authenticated, service_role;
+grant select, insert, update on table public.pdg_trusted_collaborators to service_role;
+revoke all privileges on table public.pdg_security_incidents from anon, authenticated, service_role;
+grant select, insert, update on table public.pdg_security_incidents to service_role;
+revoke all privileges on table public.pdg_emergency_cases from anon, authenticated, service_role;
+grant select, insert, update on table public.pdg_emergency_cases to service_role;
+revoke all privileges on table public.pdg_founder_decisions from anon, authenticated, service_role;
+grant select, insert, update on table public.pdg_founder_decisions to service_role;
+revoke all privileges on table public.pdg_temporary_delegations from anon, authenticated, service_role;
+grant select, insert, update on table public.pdg_temporary_delegations to service_role;
+revoke all privileges on table public.pdg_invitation_accept_attempts from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.pdg_invitation_accept_attempts to service_role;
