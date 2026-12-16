@@ -258,12 +258,29 @@ async function loadAudit(client){
 function renderMissions(rows){
  const el=$("missions");if(!Array.isArray(rows)||!rows.length){el.textContent="Aucune mission enregistrée pour le moment.";return}
  const status=v=>({A_ATTRIBUER:"À attribuer",ATTRIBUEE:"Attribuée",EN_COURS:"En cours",EN_ATTENTE:"En attente",TERMINEE:"Terminée",ANNULEE:"Annulée"})[v]||v||"Non renseigné";
- const cols=[["title","Mission"],["mission_type","Type"],["city","Ville"],["sector","Secteur"],["mission_status","État"],["due_at","Date limite"]];
- el.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+cols.map(c=>"<td>"+esc(c[0]==="mission_status"?status(r[c[0]]):c[0]==="due_at"?(r[c[0]]?new Date(r[c[0]]).toLocaleString("fr-FR"):"—"):r[c[0]]||"—")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" mission(s) affichée(s).</p>";
+ const review=v=>({A_EXAMINER:"À examiner",VALIDE:"Rapport validé",A_CORRIGER:"À corriger"})[v]||v||"À examiner";
+ const cols=[["title","Mission"],["mission_type","Type"],["city","Ville"],["sector","Secteur"],["mission_status","État"],["due_at","Date limite"],["report_review_status","Examen du rapport"]];
+ el.innerHTML="<div style='overflow:auto'><table><thead><tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"<th>Action PDG</th></tr></thead><tbody>"+rows.map(r=>"<tr>"+cols.map(c=>"<td>"+esc(c[0]==="mission_status"?status(r[c[0]]):c[0]==="report_review_status"?review(r[c[0]]):c[0]==="due_at"?(r[c[0]]?new Date(r[c[0]]).toLocaleString("fr-FR"):"—"):r[c[0]]||"—")+"</td>").join("")+"<td>"+(r.mission_status==="TERMINEE"?"<button class='secondary' type='button' data-review-mission='"+esc(r.id)+"'>Examiner</button>":"—")+"</td></tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" mission(s) affichée(s). Le rapport doit être validé par le PDG.</p>";
+ el.querySelectorAll("[data-review-mission]").forEach(b=>b.addEventListener("click",async()=>{
+  const id=b.dataset.reviewMission;
+  const decision=window.prompt("Décision du PDG : saisis VALIDE ou A_CORRIGER.");
+  if(decision===null)return;
+  const normalized=decision.trim().toUpperCase();
+  if(!["VALIDE","A_CORRIGER"].includes(normalized)){window.alert("Décision invalide.");return}
+  const note=window.prompt("Commentaire obligatoire pour le collaborateur (au moins 5 caractères).");
+  if(note===null)return;
+  b.disabled=true;
+  try{
+   const {data,error}=await window.logibfPdgClient.functions.invoke("manage-internal-missions",{body:{action:"review_report",mission_id:id,report_review_status:normalized,report_review_note:note}});
+   if(error)throw error;if(data?.error)throw Error(data.error);
+   window.alert(normalized==="VALIDE"?"Rapport validé.":"Rapport renvoyé pour correction.");
+   await loadMissions(window.logibfPdgClient);
+  }catch(e){window.alert("Examen impossible : "+(e.message||e));b.disabled=false}
+ }));
 }
 async function loadMissions(client){
  const el=$("missions");el.textContent="Chargement des missions…";
- try{const {data,error}=await client.from("internal_missions").select("id,title,mission_type,city,sector,mission_status,due_at,created_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;renderMissions(data||[]);}
+ try{const {data,error}=await client.from("internal_missions").select("id,title,mission_type,city,sector,mission_status,due_at,created_at,report_review_status,report_review_note,report_reviewed_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;renderMissions(data||[]);}
  catch(e){el.textContent="Impossible de charger les missions : "+(e.message||"Erreur inconnue");}
 }
 function renderInvitations(rows){
