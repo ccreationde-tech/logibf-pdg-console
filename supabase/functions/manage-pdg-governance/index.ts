@@ -8,7 +8,7 @@ const cors = {
   "Content-Type": "application/json",
 };
 const allowedRoles = ["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL","AGENT_TERRAIN"];
-const allowedDelegationModules = new Set(["OPERATIONS","ANNONCES","AGENCES","PROPRIETAIRES","AGENTS_MISSIONS","PARTENAIRES","RAPPORTS_STATS","LITIGES","COMMUNICATION","TECHNIQUE_EQUIPE","SECURITE","URGENCES"]);
+const allowedDelegationModules = new Set(["AGENTS_MISSIONS","LITIGES","TECHNIQUE_EQUIPE","SECURITE","URGENCES"]);
 function reply(status:number, body:Record<string,unknown>) {
   return new Response(JSON.stringify(body), {status, headers:cors});
 }
