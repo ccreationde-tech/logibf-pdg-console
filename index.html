@@ -46,6 +46,20 @@
   <div class="row" style="margin-top:14px"><button class="secondary" id="refreshTeam" type="button">Actualiser la liste</button></div>
  </div>
 </section>
+<div class="card" style="border:2px solid #b91c1c">
+ <div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0;color:#ef4444">🚨 ALERTE — VERROUILLAGE GÉNÉRAL</h2><button class="secondary" id="refreshGlobalLock" type="button">Actualiser</button></div>
+ <div id="globalLockStatus" class="notice" style="margin:14px 0">Vérification de l'état de sécurité…</div>
+ <p class="muted">En cas de menace grave, cette commande bloque les opérations administratives LOGIBF. Le tableau de bord et cette commande de déverrouillage restent accessibles au PDG après double authentification.</p>
+ <form id="globalLockActivateForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+  <div><label>Motif du verrouillage</label><textarea id="globalLockReason" rows="3" maxlength="500" required placeholder="Explique brièvement la menace ou l'incident." style="width:100%;box-sizing:border-box;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px"></textarea></div>
+  <div><label>Confirmation obligatoire</label><input id="globalLockActivationPhrase" required placeholder="VERROUILLAGE GENERAL"><button type="submit" style="background:#991b1b;color:white">Activer le verrouillage</button></div>
+ </form>
+ <form id="globalLockDeactivateForm" class="grid hidden" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+  <div><label>Motif du déverrouillage</label><textarea id="globalUnlockReason" rows="3" maxlength="500" required placeholder="Explique pourquoi le retour à la normale est autorisé." style="width:100%;box-sizing:border-box;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px"></textarea></div>
+  <div><label>Confirmation obligatoire</label><input id="globalUnlockPhrase" required placeholder="DEVERROUILLER LOGIBF"><button type="submit">Désactiver le verrouillage</button></div>
+ </form>
+ <div id="globalLockMsg" class="notice hidden"></div>
+</div>
 <div class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
 <section class="card" id="pdgFounderVault" style="border-color:var(--gold)">
 <div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;color:var(--gold)">Coffre stratégique et délégations PDG</h2><p class="muted">Décisions fondatrices privées et registre des délégations temporaires.</p></div><button class="secondary" id="refreshFounderTools" type="button">Actualiser</button></div>
@@ -182,6 +196,9 @@ async function start(){
   $("openTeam").onclick=async()=>{ $("teamOverlay").classList.remove("hidden");$("teamOverlay").setAttribute("aria-hidden","false");await loadTeam(client); };
   $("closeTeam").onclick=()=>{ $("teamOverlay").classList.add("hidden");$("teamOverlay").setAttribute("aria-hidden","true"); };
   $("refreshTeam").onclick=()=>loadTeam(client);
+  $("refreshGlobalLock").onclick=async()=>{try{renderGlobalLockState(await globalLockCall(client,"status"))}catch(e){msg("globalLockMsg",e.message)}};
+  $("globalLockActivateForm").addEventListener("submit",async ev=>{ev.preventDefault();if(!confirm("Confirmer le VERROUILLAGE GÉNÉRAL ? Toutes les opérations administratives seront bloquées."))return;const b=$("globalLockActivateForm").querySelector("button");b.disabled=true;try{const d=await globalLockCall(client,"activate",{reason:$("globalLockReason").value,confirmation:$("globalLockActivationPhrase").value.trim()});msg("globalLockMsg",d.message||"Verrouillage activé.");$("globalLockReason").value="";$("globalLockActivationPhrase").value="";await refresh(client)}catch(e){msg("globalLockMsg",e.message)}finally{b.disabled=false}});
+  $("globalLockDeactivateForm").addEventListener("submit",async ev=>{ev.preventDefault();if(!confirm("Confirmer le DÉVERROUILLAGE de LOGIBF ?"))return;const b=$("globalLockDeactivateForm").querySelector("button");b.disabled=true;try{const d=await globalLockCall(client,"deactivate",{reason:$("globalUnlockReason").value,confirmation:$("globalUnlockPhrase").value.trim()});msg("globalLockMsg",d.message||"Verrouillage désactivé.");$("globalUnlockReason").value="";$("globalUnlockPhrase").value="";await refresh(client)}catch(e){msg("globalLockMsg",e.message)}finally{b.disabled=false}});
   $("teamOverlay").addEventListener("click",ev=>{if(ev.target.id==="teamOverlay"){$("teamOverlay").classList.add("hidden");$("teamOverlay").setAttribute("aria-hidden","true")}});
 
   $("loadAudit").onclick=async()=>{try{const d=await command(client,"audit");renderTable("audit",d.audit_logs||d.logs||d.audit||d.data||[])}catch(e){msg("appMsg","Journal : "+e.message)}};
@@ -680,13 +697,40 @@ async function loadEmergencies(client){
   el.querySelectorAll("[data-emergency-save]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.emergencySave,status=el.querySelector("[data-emergency-status='"+id+"']").value,note=el.querySelector("[data-emergency-note='"+id+"']").value.trim(),assigned_to=el.querySelector("[data-emergency-assignee='"+id+"']").value||null;b.disabled=true;try{await emergencyCall(client,{action:"update",emergency_id:id,emergency_status:status,response_note:note,assigned_to});msg("emergencyMsg","Suivi de l'urgence mis à jour et journalisé.");await loadEmergencies(client)}catch(e){msg("emergencyMsg","Mise à jour impossible : "+e.message)}finally{b.disabled=false}}));
  }catch(e){el.textContent="Lecture des urgences impossible : "+e.message;sum.textContent="Résumé indisponible."}
 }
+async function globalLockCall(client,action,extra={}){
+ const {data,error}=await client.functions.invoke("manage-pdg-global-lockdown",{body:{action,...extra}});
+ if(error){
+  let detail="";try{const ctx=error.context;if(ctx&&typeof ctx.clone==="function"){const r=ctx.clone();let body=null;try{body=await r.json()}catch(_){}if(body)detail=body.error||body.message||"";}}catch(_){}
+  throw Error(detail||error.message||"Commande de verrouillage indisponible.");
+ }
+ if(data?.error)throw Error(data.error);
+ return data;
+}
+function renderGlobalLockState(d){
+ const el=$("globalLockStatus");
+ if(d.active){
+  el.textContent="VERROUILLAGE GÉNÉRAL ACTIF · "+(d.reason||"Motif non renseigné")+(d.changed_at?" · depuis le "+new Date(d.changed_at).toLocaleString("fr-FR"):"");
+  el.style.borderColor="#b91c1c";el.style.color="#fecaca";
+ }else{
+  el.textContent="SYSTÈME NORMAL · Aucun verrouillage général actif.";
+  el.style.borderColor="var(--line)";el.style.color="";
+ }
+ $("globalLockActivateForm").classList.toggle("hidden",!!d.active);
+ $("globalLockDeactivateForm").classList.toggle("hidden",!d.active);
+}
 async function refresh(client){
  try{
+  const lock=await globalLockCall(client,"status");
+  renderGlobalLockState(lock);
   const d=await command(client,"overview"),m=d.metrics||{};
   $("welcome").textContent="Bienvenue"+(d.profile?.full_name?" "+d.profile.full_name:"");
-  const labels={utilisateurs_ordinaires:"Utilisateurs ordinaires",pdg_fondateurs:"PDG fondateurs",listings:"Annonces",agencies:"Agences",role_access_requests:"Demandes de rôle",claims:"Réclamations",internal_missions:"Missions internes",payment_transactions:"Paiements",expenses:"Dépenses",contact_requests:"Demandes de contact"}; 
+  const labels={utilisateurs_ordinaires:"Utilisateurs ordinaires",pdg_fondateurs:"PDG fondateurs",listings:"Annonces",agencies:"Agences",role_access_requests:"Demandes de rôle",claims:"Réclamations",internal_missions:"Missions internes",payment_transactions:"Paiements",expenses:"Dépenses",contact_requests:"Demandes de contact"};
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
   renderCenters(d.centers||[],d.operation_summary||{});
+  if(lock.active){
+   msg("appMsg","ALERTE — VERROUILLAGE GÉNÉRAL ACTIF. Les modules administratifs sont bloqués. Vérifie la situation avant de déverrouiller.");
+   return;
+  }
   msg("appMsg","Espace PDG connecté.");
   await Promise.all([loadUsers(client),loadAudit(client),loadInvitations(client),loadMissions(client),loadAgencies(client),loadFinance(client),loadClaims(client),loadRoleRequests(client),loadModerationListings(client),loadNotifications(client),loadSecurityIncidents(client),loadEmergencies(client)]);
   await loadGovernanceReport(client);
