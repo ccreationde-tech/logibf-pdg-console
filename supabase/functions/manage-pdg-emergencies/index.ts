@@ -14,7 +14,11 @@ Deno.serve(async(req:Request)=>{
   const {data:{user},error:userErr}=await userClient.auth.getUser(auth.slice(7));
   if(userErr||!user)return reply(401,{error:"Session invalide."});
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:roles,error:roleErr}=await admin.from("user_role_assignments").select("role_code").eq("user_id",user.id).eq("is_active",true).is("revoked_at",null);
+  
+    const {data:globalControl,error:globalControlError}=await admin.from("pdg_global_controls").select("emergency_lockdown").eq("id",1).maybeSingle();
+    if(globalControlError||!globalControl)return reply(503,{error:"État du verrouillage général indisponible.",code:"GLOBAL_LOCK_STATE_UNAVAILABLE"});
+    if(globalControl.emergency_lockdown)return reply(423,{error:"ALERTE — VERROUILLAGE GÉNÉRAL. Les opérations administratives sont temporairement bloquées.",code:"GLOBAL_LOCKDOWN"});
+const {data:roles,error:roleErr}=await admin.from("user_role_assignments").select("role_code").eq("user_id",user.id).eq("is_active",true).is("revoked_at",null);
   if(roleErr)return reply(500,{error:"Vérification des droits impossible."});
   const activeRoles=(roles||[]).map((r:any)=>r.role_code);
   const isPdg=activeRoles.includes("PDG_FONDATEUR");
