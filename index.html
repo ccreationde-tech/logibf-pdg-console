@@ -59,7 +59,7 @@
 </section><div class="card" id="pdgPersonalOptions"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Options personnelles du PDG</h2><p class="muted" style="margin:6px 0 0">Tes commandes privées, séparées des centres de gouvernance.</p></div><button class="secondary" id="openMyCircle" type="button">👥 MON CERCLE</button></div><p class="muted" style="margin-bottom:0">Cet emplacement sera réservé à tes réglages personnels et à la gestion des 3 accès de confiance. Il ne fera pas partie des 18 centres de gouvernance.</p></div>
 <section id="myCirclePanel" class="card hidden" style="border-color:var(--gold)">
 <div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0;color:var(--gold)">👥 MON CERCLE</h2><p class="muted" style="margin:6px 0 0">Gestion privée de tes 3 accès de confiance.</p></div><button class="secondary" id="closeMyCircle" type="button">Fermer</button></div>
-<div class="notice">Tu restes le seul PDG. Les personnes invitées n'obtiennent jamais tes droits de commandement. Pour le moment, cette rubrique gère les invitations et les autorisations prévues ; l'espace de travail délégué doit encore être construit avant qu'elles puissent agir dans LOGIBF.</div>
+<div class="notice">Tu restes le seul PDG. Les personnes invitées ne reçoivent jamais tes droits de commandement. Tu peux leur attribuer des tâches limitées aux rubriques autorisées ; elles remettront un compte rendu que tu pourras valider ou renvoyer.</div>
 <h3>Inviter une personne de confiance</h3>
 <form id="trustedInviteForm">
 <label>Nom de la personne (facultatif)</label><input id="trustedName" maxlength="100" placeholder="Nom affiché">
@@ -77,6 +77,19 @@
 </form><div id="trustedInviteMsg" class="notice hidden"></div>
 <div class="row" style="align-items:center;margin-top:20px"><h3 style="margin:0">Mes accès de confiance</h3><button class="secondary" id="refreshMyCircle" type="button">Actualiser</button></div>
 <div id="trustedCollaborators" class="muted" style="margin-top:12px">Aucune donnée chargée.</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+<h3>Attribuer une tâche à une personne de confiance</h3>
+<p class="muted">Une tâche est liée à une rubrique autorisée. La personne peut la démarrer et transmettre un compte rendu. Toi seul peux valider ou demander une correction.</p>
+<form id="trustedTaskForm">
+<label>Personne invitée</label><select id="trustedTaskCollaborator" required style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"><option value="">Charge les accès de confiance</option></select>
+<label>Rubrique</label><select id="trustedTaskModule" required style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"></select>
+<label>Titre de la tâche</label><input id="trustedTaskTitle" maxlength="180" required placeholder="Ex. Vérifier les informations d'une annonce">
+<label>Consignes</label><textarea id="trustedTaskDescription" rows="3" maxlength="5000" placeholder="Décris le travail attendu et les éléments à te remettre." style="width:100%;background:#0b1019;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 13px"></textarea>
+<label>Date limite (facultative)</label><input id="trustedTaskDue" type="datetime-local">
+<button id="createTrustedTask" type="submit">Attribuer la tâche</button>
+</form><div id="trustedTaskMsg" class="notice hidden"></div>
+<div class="row" style="align-items:center;margin-top:22px"><h3 style="margin:0">Tâches et comptes rendus</h3><button class="secondary" id="refreshTrustedTasks" type="button">Actualiser</button></div>
+<div id="trustedTasks" class="muted" style="margin-top:12px">Aucune tâche chargée.</div>
 </section>
 <div class="card"><h2>Centres de gouvernance PDG</h2><p class="muted">Choisis un centre dans le menu vertical pour consulter ses opérations.</p><div id="centerSummary" class="center-summary"></div><div class="governance-layout"><nav id="centerMenu" class="center-menu"><div class="muted">Chargement des centres…</div></nav><div id="centerDetail" class="center-detail"><div class="muted">Les détails du centre apparaîtront ici.</div></div></div></div>
 <div class="card"><div class="row"><h2>Gestion des utilisateurs</h2><button class="secondary" id="loadUsers">Actualiser</button></div><div id="users" class="muted">Aucune donnée chargée.</div></div>
@@ -689,21 +702,73 @@ async function myCircleCall(action,extra={}){
  if(data?.error)throw Error(data.error);
  return data;
 }
+let myCircleRows=[];
+const trustedModuleLabels={missions:"Missions",annonces:"Annonces",agences:"Agences",partenaires:"Partenaires",reclamations:"Réclamations",rapports:"Rapports"};
+async function trustedTasksCall(action,extra={}){
+ const client=window.logibfPdgClient;
+ if(!client)throw Error("Connecte-toi d'abord à ton espace PDG.");
+ const {data,error}=await client.functions.invoke("manage-pdg-trusted-collaborator-tasks",{body:{action,...extra}});
+ if(error)throw Error(error.message||"Erreur du service des tâches.");
+ if(data?.error)throw Error(data.error);
+ return data;
+}
+function updateTrustedTaskModuleOptions(){
+ const selected=myCircleRows.find(x=>x.id===$("trustedTaskCollaborator").value);
+ const allowed=selected?(selected.allowed_modules||[]):[];
+ $("trustedTaskModule").innerHTML=allowed.map(k=>"<option value='"+esc(k)+"'>"+esc(trustedModuleLabels[k]||k)+"</option>").join("");
+ $("createTrustedTask").disabled=!selected||!allowed.length;
+}
 async function loadMyCircle(){
  const el=$("trustedCollaborators");el.textContent="Chargement de Mon Cercle…";
  try{
   const d=await myCircleCall("list"),rows=d.collaborators||[];
-  if(!rows.length){el.textContent="Aucun accès invité pour le moment. Tu peux commencer par une personne de confiance.";return}
-  el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Personne</th><th>Rubriques autorisées</th><th>Invitation</th><th>Expiration</th><th>Action</th></tr></thead><tbody>"+rows.map(r=>{
-   const status=r.revoked_at?"Révoquée":r.accepted_at?"Invitation acceptée":new Date(r.expires_at).getTime()<Date.now()?"Expirée":"En attente";
-   return "<tr><td>"+esc(r.display_name||r.invited_email)+"<br><small>"+esc(r.invited_email)+"</small></td><td>"+(r.allowed_modules||[]).map(esc).join(", ")+"</td><td>"+status+"</td><td>"+esc(new Date(r.expires_at).toLocaleString("fr-FR"))+"</td><td>"+(!r.revoked_at?"<button class='secondary' type='button' data-trusted-revoke='"+esc(r.id)+"'>Révoquer</button>":"—")+"</td></tr>";
-  }).join("")+"</tbody></table></div><p class='muted'>Maximum : 3 accès actifs ou en attente.</p>";
-  el.querySelectorAll("[data-trusted-revoke]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Retirer cet accès de Mon Cercle ?"))return;b.disabled=true;try{await myCircleCall("revoke",{collaborator_id:b.dataset.trustedRevoke});await loadMyCircle()}catch(e){alert(e.message);b.disabled=false}}));
+  myCircleRows=rows;
+  const eligible=rows.filter(r=>!r.revoked_at&&new Date(r.expires_at).getTime()>Date.now());
+  $("trustedTaskCollaborator").innerHTML=eligible.map(r=>"<option value='"+esc(r.id)+"'>"+esc(r.display_name||r.invited_email)+" — "+esc(r.invited_email)+"</option>").join("")||"<option value=''>Aucun accès actif ou en attente</option>";
+  updateTrustedTaskModuleOptions();
+  if(!rows.length){el.textContent="Aucun accès invité pour le moment. Tu peux commencer par une personne de confiance.";}
+  else{
+   el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Personne</th><th>Rubriques autorisées</th><th>Invitation</th><th>Expiration</th><th>Action</th></tr></thead><tbody>"+rows.map(r=>{
+    const status=r.revoked_at?"Révoquée":r.accepted_at?"Invitation acceptée":new Date(r.expires_at).getTime()<Date.now()?"Expirée":"En attente";
+    return "<tr><td>"+esc(r.display_name||r.invited_email)+"<br><small>"+esc(r.invited_email)+"</small></td><td>"+(r.allowed_modules||[]).map(k=>esc(trustedModuleLabels[k]||k)).join(", ")+"</td><td>"+status+"</td><td>"+esc(new Date(r.expires_at).toLocaleString("fr-FR"))+"</td><td>"+(!r.revoked_at?"<button class='secondary' type='button' data-trusted-revoke='"+esc(r.id)+"'>Révoquer</button>":"—")+"</td></tr>";
+   }).join("")+"</tbody></table></div><p class='muted'>Maximum : 3 accès actifs ou en attente.</p>";
+   el.querySelectorAll("[data-trusted-revoke]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Retirer cet accès de Mon Cercle ?"))return;b.disabled=true;try{await myCircleCall("revoke",{collaborator_id:b.dataset.trustedRevoke});await loadMyCircle()}catch(e){alert(e.message);b.disabled=false}}));
+  }
+  await loadTrustedTasks();
  }catch(e){el.textContent="Chargement impossible : "+e.message}
 }
+async function loadTrustedTasks(){
+ const el=$("trustedTasks");el.textContent="Chargement des tâches…";
+ try{
+  const d=await trustedTasksCall("list"),rows=d.tasks||[];
+  if(!rows.length){el.textContent="Aucune tâche attribuée pour le moment.";return;}
+  const statusLabel={A_FAIRE:"À faire",EN_COURS:"En cours",RAPPORT_SOUMIS:"Rapport soumis",A_CORRIGER:"À corriger",VALIDE:"Validée",ANNULEE:"Annulée"};
+  el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Tâche</th><th>Personne</th><th>Rubrique</th><th>État</th><th>Échéance</th><th>Compte rendu</th><th>Action</th></tr></thead><tbody>"+rows.map(t=>{
+   const who=t.collaborator?(t.collaborator.display_name||t.collaborator.invited_email):"Personne invitée";
+   const report=t.report_text?"<details><summary>Lire</summary><pre style='white-space:pre-wrap;max-width:320px'>"+esc(t.report_text)+"</pre></details>":"—";
+   const note=t.review_note?"<small>"+esc(t.review_note)+"</small>":"";
+   let actions="";
+   if(t.task_status==="RAPPORT_SOUMIS")actions="<button class='secondary' type='button' data-task-review='VALIDE' data-task-id='"+esc(t.id)+"'>Valider</button> <button class='secondary' type='button' data-task-review='A_CORRIGER' data-task-id='"+esc(t.id)+"'>Demander correction</button>";
+   else if(!["VALIDE","ANNULEE"].includes(t.task_status))actions="<button class='secondary' type='button' data-task-cancel='"+esc(t.id)+"'>Annuler</button>";
+   return "<tr><td><b>"+esc(t.title)+"</b><br><small>"+esc(t.description||"")+"</small>"+(note?"<br>"+note:"")+"</td><td>"+esc(who)+"</td><td>"+esc(trustedModuleLabels[t.module_code]||t.module_code)+"</td><td>"+esc(statusLabel[t.task_status]||t.task_status)+"</td><td>"+(t.due_at?esc(new Date(t.due_at).toLocaleString("fr-FR")):"—")+"</td><td>"+report+"</td><td>"+actions+"</td></tr>";
+  }).join("")+"</tbody></table></div>";
+  el.querySelectorAll("[data-task-review]").forEach(b=>b.addEventListener("click",async()=>{
+   const note=prompt(b.dataset.taskReview==="VALIDE"?"Commentaire de validation :":"Indique clairement les corrections attendues :");
+   if(note===null)return;if(note.trim().length<5){alert("Le commentaire doit contenir au moins 5 caractères.");return;}
+   b.disabled=true;try{await trustedTasksCall("review",{task_id:b.dataset.taskId,status:b.dataset.taskReview,review_note:note});await loadTrustedTasks()}catch(e){alert(e.message);b.disabled=false}
+  }));
+  el.querySelectorAll("[data-task-cancel]").forEach(b=>b.addEventListener("click",async()=>{
+   if(!confirm("Annuler cette tâche ?"))return;b.disabled=true;try{await trustedTasksCall("cancel",{task_id:b.dataset.taskCancel});await loadTrustedTasks()}catch(e){alert(e.message);b.disabled=false}
+  }));
+ }catch(e){el.textContent="Chargement des tâches impossible : "+e.message}
+}
+
 $("openMyCircle").addEventListener("click",async()=>{$("myCirclePanel").classList.remove("hidden");await loadMyCircle()});
 $("closeMyCircle").addEventListener("click",()=>$("myCirclePanel").classList.add("hidden"));
 $("refreshMyCircle").addEventListener("click",loadMyCircle);
+$("trustedTaskCollaborator").addEventListener("change",updateTrustedTaskModuleOptions);
+$("refreshTrustedTasks").addEventListener("click",loadTrustedTasks);
+$("trustedTaskForm").addEventListener("submit",async ev=>{ev.preventDefault();const b=$("createTrustedTask");b.disabled=true;try{const due=$("trustedTaskDue").value;const result=await trustedTasksCall("create",{collaborator_id:$("trustedTaskCollaborator").value,module_code:$("trustedTaskModule").value,title:$("trustedTaskTitle").value,description:$("trustedTaskDescription").value,due_at:due?new Date(due).toISOString():null});$("trustedTaskForm").reset();updateTrustedTaskModuleOptions();msg("trustedTaskMsg",result.message||"Tâche attribuée.");await loadTrustedTasks()}catch(e){msg("trustedTaskMsg","Attribution impossible : "+e.message)}finally{b.disabled=false;updateTrustedTaskModuleOptions()}});
 $("trustedInviteForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const b=$("createTrustedInvite"),email=$("trustedEmail").value.trim(),name=$("trustedName").value.trim();
  const allowed=[...document.querySelectorAll('input[name="trustedModule"]:checked')].map(x=>x.value);
