@@ -63,8 +63,9 @@ Deno.serve(async(req:Request)=>{
    for(let i=0;i<8;i++){const byte=new Uint8Array(1);crypto.getRandomValues(byte);token+=alphabet[byte[0]&31];}
    const expires=new Date(Date.now()+hours*3600000).toISOString();
    const invitationData={display_name:name||null,allowed_modules:allowed,invitation_token_hash:await sha256(token.toLowerCase()),invited_by:user.id,expires_at:expires,updated_at:new Date().toISOString()};
-   const {data:existing,error:existingErr}=await admin.from("pdg_trusted_collaborators").select("id").eq("pdg_user_id",user.id).eq("invited_email",email).is("accepted_by",null).is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle();
+   const {data:existing,error:existingErr}=await admin.from("pdg_trusted_collaborators").select("id,accepted_by").eq("pdg_user_id",user.id).eq("invited_email",email).is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle();
    if(existingErr)return reply(500,{error:"Vérification de l'invitation précédente impossible."});
+   if(existing?.accepted_by)return reply(409,{error:"Cette personne dispose déjà d'un accès actif. Révoque son ancien accès avant de créer une nouvelle invitation."});
    let row:any=null,error:any=null;
    if(existing){
     const result=await admin.from("pdg_trusted_collaborators").update(invitationData).eq("id",existing.id).select("id,invited_email,display_name,allowed_modules,expires_at").single();
