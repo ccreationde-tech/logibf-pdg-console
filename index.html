@@ -111,6 +111,30 @@ button:hover{filter:brightness(1.13)}
 table td,table th{border-color:#2b3d59!important;color:#dce8fa!important}
 a{color:#79dfff}
 @media(max-width:820px){.center-detail{min-height:300px!important}}
+
+/* QUANTUM 1 — disposition fidèle : navigation en trois colonnes et espace de travail */
+@media(min-width:1181px){
+ .governance-layout{grid-template-columns:minmax(560px,46%) minmax(0,1fr)!important;gap:14px!important;align-items:stretch!important}
+ .center-menu{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(72px,auto))!important;grid-auto-flow:column!important;gap:8px!important;max-height:calc(100vh - 190px)!important;min-height:520px!important;overflow:auto!important;position:sticky!important;top:12px!important;padding:0 4px 5px 0!important}
+ .center-menu button.center-tile{min-height:72px!important;padding:10px 9px!important;border-radius:10px!important}
+ .center-menu .center-tile-name{font-size:12px!important}
+ .center-menu .center-tile-meta{font-size:9px!important}
+ .center-detail{min-height:520px!important;max-height:calc(100vh - 150px)!important;position:sticky!important;top:12px!important;padding:20px!important}
+}
+@media(min-width:821px) and (max-width:1180px){
+ .governance-layout{grid-template-columns:minmax(420px,44%) minmax(0,1fr)!important}
+ .center-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-template-rows:none!important}
+}
+@media(max-width:820px){
+ .governance-layout{grid-template-columns:minmax(0,1fr)!important}
+ .center-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-template-rows:none!important;max-height:none!important}
+ .center-detail{position:static!important;max-height:none!important}
+}
+.center-summary{gap:7px!important}
+.center-summary span{border-radius:9px!important}
+.center-menu button.center-tile{transition:background .18s,border-color .18s,transform .18s!important}
+.center-menu button.center-tile.active{outline:1px solid rgba(101,214,255,.35)!important}
+
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
