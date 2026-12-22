@@ -254,6 +254,24 @@ async function ensurePdgMfa(client){
  });
 }
 function loadSdk(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(Error("Chargement impossible"));document.head.appendChild(s)})}
+async function invokePdgFunction(client,functionName,body,fallback){
+ let result=await client.functions.invoke(functionName,{body});
+ if(result.error){
+  let payload=null;
+  try{const response=result.error.context;if(response&&typeof response.clone==="function")payload=await response.clone().json()}catch(_){}
+  if(payload?.code==="MFA_REQUIRED"){await ensurePdgMfa(client);result=await client.functions.invoke(functionName,{body});}
+ }
+ if(result.error){
+  let message=result.error.message||fallback||"Erreur du service sécurisé.",payload=null;
+  try{const response=result.error.context;if(response&&typeof response.clone==="function")payload=await response.clone().json()}catch(_){}
+  if(payload?.error)message=payload.error;
+  if(payload?.code)message+=" ("+payload.code+")";
+  if(payload?.detail)message+=" — "+payload.detail;
+  throw Error(message);
+ }
+ if(result.data?.error)throw Error((result.data.error||fallback||"Erreur serveur")+(result.data.code?" ("+result.data.code+")":""));
+ return result.data||{};
+}
 let pdgLoginClickBound=false;
 async function start(){
  const button=$("signIn");
@@ -340,8 +358,7 @@ async function start(){
 async function command(client,action,extra={}){
  const {data:{session}}=await client.auth.getSession();
  if(!session)throw Error("Session expirée. Reconnecte-toi.");
- const {data,error}=await client.functions.invoke("pdg-command-center",{body:{action,...extra}});
- if(error)throw error;return data;
+ return await invokePdgFunction(client,"pdg-command-center",{action,...extra},"Commande PDG impossible.");
 }
 function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
@@ -365,20 +382,7 @@ async function loadTeam(client){
  list.innerHTML="<div class='muted'>Chargement des équipes…</div>";
  detail.innerHTML="<div class='muted'>Sélectionne un membre pour consulter son espace.</div>";
  try{
-  const {data,error}=await client.functions.invoke("pdg-command-center",{body:{action:"team"}});
-  if(error){
-   let detail=error.message||"Erreur lors du chargement des équipes.";
-   try{
-    const response=error.context;
-    if(response&&typeof response.clone==="function"){
-     const payload=await response.clone().json();
-     if(payload?.error)detail=payload.error;
-     if(payload?.code)detail+=" ("+payload.code+")";if(payload?.detail)detail+=" — "+payload.detail;
-    }
-   }catch(_){}
-   throw Error(detail);
-  }
-  if(data?.error)throw Error((data.error||"Erreur serveur")+(data.code?" ("+data.code+")":""));
+  const data=await invokePdgFunction(client,"pdg-command-center",{action:"team"},"Erreur lors du chargement des équipes.");
   const members=data?.members||[];
   const employeeRoles=["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL"];
   const employees=members.filter(m=>(m.roles||[]).some(r=>employeeRoles.includes(r.role_code))).length;
@@ -464,9 +468,6 @@ function renderCenters(centers,summary){
   PROPRIETAIRES:["Gestion des contributions des propriétaires"],
   AGENTS_MISSIONS:["Gestion des missions internes"],
   PARTENAIRES:["Validation des partenaires"],
-  FINANCES:["Finances et suivi des paiements"],
-  COMMUNICATION:["Centre de communication interne"],
-  RAPPORTS_STATS:["Rapports et statistiques de gouvernance"],
   FINANCES:["Finances et suivi des paiements"],
   COMMUNICATION:["Centre de communication interne"],
   RAPPORTS_STATS:["Rapports et statistiques de gouvernance"],
@@ -705,8 +706,7 @@ async function revokeInternalInvitation(id){
 async function loadActiveStaffRoles(client){
  const el=$("activeStaffRoles");el.textContent="Chargement des accès actifs…";
  try{
-  const {data,error}=await client.functions.invoke("manage-internal-staff-invitations",{body:{action:"active_roles"}});
-  if(error)throw error;if(data?.error)throw Error(data.error);
+  const data=await invokePdgFunction(client,"manage-internal-staff-invitations",{action:"active_roles"},"Erreur de chargement des accès actifs.");
   const rows=data.assignments||[];
   if(!rows.length){el.textContent="Aucun rôle interne actif enregistré.";return}
   const labels={DIRECTEUR_OPERATIONS:"Directeur des opérations",ADMINISTRATEUR:"Administrateur",SPECIALISTE:"Spécialiste LOGIBF",PROFESSIONNEL:"Professionnel LOGIBF",AGENT_TERRAIN:"Agent terrain"};
@@ -739,8 +739,7 @@ async function loadActiveStaffRoles(client){
 async function loadInvitations(client){
  const el=$("invitations");el.textContent="Chargement des invitations…";
  try{
-  const {data,error}=await client.functions.invoke("manage-internal-staff-invitations",{body:{action:"list",limit:50,offset:0}});
-  if(error)throw error;
+  const data=await invokePdgFunction(client,"manage-internal-staff-invitations",{action:"list",limit:50,offset:0},"Erreur de chargement des invitations.");
   renderInvitations(data?.invitations||[]);
  }catch(e){el.textContent="Impossible de charger les invitations : "+(e.message||"Erreur inconnue");}
 }
@@ -1074,20 +1073,14 @@ async function refresh(client){
 async function myCircleCall(action,extra={}){
  const client=window.logibfPdgClient;
  if(!client)throw Error("Connecte-toi d'abord à ton espace PDG.");
- const {data,error}=await client.functions.invoke("manage-pdg-trusted-collaborators",{body:{action,...extra}});
- if(error)throw Error(error.message||"Erreur du service Mon Cercle.");
- if(data?.error)throw Error(data.error);
- return data;
+ return await invokePdgFunction(client,"manage-pdg-trusted-collaborators",{action,...extra},"Erreur du service Mon Cercle.");
 }
 let myCircleRows=[];
 const trustedModuleLabels={missions:"Missions",annonces:"Annonces",agences:"Agences",partenaires:"Partenaires",reclamations:"Réclamations",rapports:"Rapports"};
 async function trustedTasksCall(action,extra={}){
  const client=window.logibfPdgClient;
  if(!client)throw Error("Connecte-toi d'abord à ton espace PDG.");
- const {data,error}=await client.functions.invoke("manage-pdg-trusted-collaborator-tasks",{body:{action,...extra}});
- if(error)throw Error(error.message||"Erreur du service des tâches.");
- if(data?.error)throw Error(data.error);
- return data;
+ return await invokePdgFunction(client,"manage-pdg-trusted-collaborator-tasks",{action,...extra},"Erreur du service des tâches.");
 }
 function updateTrustedTaskModuleOptions(){
  const selected=myCircleRows.find(x=>x.id===$("trustedTaskCollaborator").value);
