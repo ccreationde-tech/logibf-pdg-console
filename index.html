@@ -71,6 +71,40 @@
 @media(max-width:1120px){.governance-layout{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}.center-menu{grid-template-columns:repeat(3,minmax(0,1fr))!important}.center-menu button.center-tile{min-height:78px!important;padding:9px!important}}
 @media(max-width:820px){.governance-layout{grid-template-columns:minmax(0,1fr)!important}.center-menu{position:static!important;max-height:none!important;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:visible!important}.center-detail{position:static!important;max-height:none!important;min-height:300px!important}}
 @media(max-width:480px){.center-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important}.center-menu button.center-tile{min-height:72px!important}}
+/* QUANTUM 1 — interface calme, claire et premium */
+:root{color-scheme:light;--bg:#f3f5f8;--panel:#ffffff;--line:#e3e7ed;--gold:#a88d59;--muted:#697586}
+body{background:#f3f5f8!important;color:#202938!important}
+header{border-color:#e3e7ed!important}
+.brand,.analytics-kicker{color:#9b8356!important}
+h1,h2,h3,h4,label,strong,th{color:#202938}
+.sub,.muted,.center-code{color:#697586!important}
+.card,.center-detail,.team-panel{background:#fff!important;border:1px solid #e3e7ed!important;box-shadow:0 5px 20px rgba(25,39,58,.045)!important}
+.metric,.center-card,.center-detail .op-item,.team-detail,.team-section,.team-person{background:#f8f9fb!important;border-color:#e3e7ed!important;color:#273244!important}
+.metric strong,.center-card h3,.center-detail h3,.team-section b,.team-initials{color:#9b8356!important}
+input{background:#fff!important;color:#202938!important;border:1px solid #d8dee7!important}
+button{background:#263448!important;color:#fff!important;box-shadow:none!important}
+button.secondary{background:#eef1f5!important;color:#273244!important;border:1px solid #dce2ea!important}
+button:hover{filter:brightness(.97)}
+.notice{background:#f1f4f8!important;color:#344154!important;border:1px solid #e1e6ed}
+.center-menu button.center-tile{background:#fff!important;border:1px solid #e3e7ed!important;color:#273244!important;box-shadow:0 2px 8px rgba(25,39,58,.035)!important}
+.center-menu button.center-tile:hover,.center-menu button.center-tile.active{background:#f5f1e8!important;border-color:#c8b58e!important;color:#57482c!important;transform:none!important;box-shadow:0 3px 10px rgba(25,39,58,.06)!important}
+.center-tile-number,.center-menu button.center-tile.active .center-tile-arrow{color:#9b8356!important}
+.center-detail{background:#fff!important;border-color:#e3e7ed!important}
+.analytics-panel{background:#fff!important;border-color:#e3e7ed!important;box-shadow:0 3px 12px rgba(25,39,58,.035)}
+.analytics-panel h3,.analytics-bar-head,.analytics-legend-item{color:#273244!important}
+.analytics-bar-head strong{color:#9b8356!important}
+.analytics-track,.analytics-donut{background:#edf0f4!important}
+.analytics-donut:after{background:#fff!important;border-color:#e3e7ed!important}
+.analytics-donut-center strong{color:#202938!important}
+.analytics-empty,.center-summary span{background:#f8f9fb!important;border-color:#e3e7ed!important;color:#697586!important}
+.analytics-fill{background:linear-gradient(90deg,#b9a47d,#d6c8aa)!important}
+.team-overlay{background:rgba(25,35,48,.42)!important}
+.team-head{background:#fff!important}
+.team-panel{border-color:#e3e7ed!important}
+.team-person:hover,.team-person.selected{background:#f5f1e8!important;border-color:#c8b58e!important}
+.team-avatar{border-color:#d8c9a9!important}
+table td,table th{border-color:#e8ebf0!important;color:#344154!important}
+@media(max-width:820px){.center-detail{min-height:300px!important}}
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
