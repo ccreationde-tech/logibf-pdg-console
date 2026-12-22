@@ -162,18 +162,15 @@ async function ensurePdgMfa(client){
  });
 }
 function loadSdk(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(Error("Chargement impossible"));document.head.appendChild(s)})}
+let pdgLoginClickBound=false;
 async function start(){
- const button=$("signIn");button.disabled=true;button.textContent="Chargement sécurisé…";
- try{
-  try{await loadSdk("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.js")}
-  catch(_){await loadSdk("https://unpkg.com/@supabase/supabase-js@2.49.8/dist/umd/supabase.js")}
-  if(!window.supabase?.createClient)throw Error("Le service de connexion ne s'est pas chargé. Vérifie ta connexion Internet puis actualise la page.");
-  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  window.logibfPdgClient=client;
-  button.disabled=false;button.textContent="Se connecter";
+ const button=$("signIn");
+ if(!pdgLoginClickBound){
   button.type="button";
   button.addEventListener("click",async(event)=>{
    event.preventDefault();
+   const client=window.logibfPdgClient;
+   if(!client){msg("loginMsg","Le service de connexion n'est pas encore prêt. Appuie sur Réessayer le chargement.");return}
    const email=$("email").value.trim(),password=$("password").value;
    if(!email||!password){msg("loginMsg","Entre ton adresse e-mail et ton mot de passe.");return}
    button.disabled=true;button.textContent="Connexion en cours…";
@@ -187,6 +184,17 @@ async function start(){
    }catch(e){msg("loginMsg","Connexion impossible : "+(e.message||"Erreur inconnue"))}
    finally{button.disabled=false;button.textContent="Se connecter"}
   });
+  pdgLoginClickBound=true;
+ }
+ button.disabled=true;button.textContent="Chargement sécurisé…";
+ try{
+  try{await loadSdk("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.js")}
+  catch(_){await loadSdk("https://unpkg.com/@supabase/supabase-js@2.49.8/dist/umd/supabase.js")}
+  if(!window.supabase?.createClient)throw Error("Le service de connexion ne s'est pas chargé. Vérifie ta connexion Internet puis actualise la page.");
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  window.logibfPdgClient=client;
+  button.disabled=false;button.textContent="Se connecter";
+
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
   $("refreshFounderTools").onclick=()=>loadFounderTools(client);
   $("founderDecisionForm").onsubmit=async e=>{e.preventDefault();const b=$("saveFounderDecision");b.disabled=true;try{await founderGovernanceCall(client,{action:"create_decision",title:$("founderDecisionTitle").value,category:$("founderDecisionCategory").value,body:$("founderDecisionBody").value});$("founderDecisionForm").reset();msg("founderDecisionMsg","Décision enregistrée dans le coffre stratégique.");await loadFounderDecisions(client)}catch(err){msg("founderDecisionMsg","Enregistrement impossible : "+err.message)}finally{b.disabled=false}};
@@ -234,7 +242,7 @@ async function start(){
   };
   const {data}=await client.auth.getSession();if(data.session){show(true);await refresh(client)}
   else msg("loginMsg","Le service est prêt. Connecte-toi avec ton compte LOGIBF.");
- }catch(e){button.disabled=true;button.textContent="Connexion indisponible";msg("loginMsg",e.message||String(e))}
+ }catch(e){button.disabled=false;button.textContent="Réessayer le chargement";msg("loginMsg",e.message||String(e))}
 }
 
 async function command(client,action,extra={}){
