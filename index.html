@@ -259,7 +259,7 @@ async function invokePdgFunction(client,functionName,body,fallback){
  if(result.error){
   let payload=null;
   try{const response=result.error.context;if(response&&typeof response.clone==="function")payload=await response.clone().json()}catch(_){}
-  if(payload?.code==="MFA_REQUIRED"){await ensurePdgMfa(client);result=await client.functions.invoke(functionName,{body});}
+  if(payload?.code==="MFA_REQUIRED"){await ensurePdgMfa(client);show(true);result=await client.functions.invoke(functionName,{body});}
  }
  if(result.error){
   let message=result.error.message||fallback||"Erreur du service sécurisé.",payload=null;
