@@ -1012,13 +1012,7 @@ async function loadEmergencies(client){
  }catch(e){el.textContent="Lecture des urgences impossible : "+e.message;sum.textContent="Résumé indisponible."}
 }
 async function globalLockCall(client,action,extra={}){
- const {data,error}=await client.functions.invoke("manage-pdg-global-lockdown",{body:{action,...extra}});
- if(error){
-  let detail="";try{const ctx=error.context;if(ctx&&typeof ctx.clone==="function"){const r=ctx.clone();let body=null;try{body=await r.json()}catch(_){}if(body)detail=body.error||body.message||"";}}catch(_){}
-  throw Error(detail||error.message||"Commande de verrouillage indisponible.");
- }
- if(data?.error)throw Error(data.error);
- return data;
+ return await invokePdgFunction(client,"manage-pdg-global-lockdown",{action,...extra},"Commande de verrouillage indisponible.");
 }
 function renderGlobalLockState(d){
  const el=$("globalLockStatus");
@@ -1165,8 +1159,7 @@ $("securityIncidentForm").addEventListener("submit",async ev=>{
 
 async function founderGovernanceCall(client,payload){
  const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Session expirée. Reconnecte-toi.");
- const {data,error}=await client.functions.invoke("manage-pdg-governance",{body:payload});
- if(error)throw Error(error.message||"Service de gouvernance indisponible.");if(data?.error)throw Error(data.error);return data;
+ return await invokePdgFunction(client,"manage-pdg-governance",payload,"Service de gouvernance indisponible.");
 }
 async function loadFounderDecisions(client){
  const el=$("founderDecisions");el.textContent="Chargement des décisions…";
