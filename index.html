@@ -818,7 +818,7 @@ async function saveClaim(client){
  finally{b.disabled=false;b.textContent="Enregistrer la décision"}
 }
 let latestGovernanceReport=null;
-async async function loadGovernanceReport(client){
+async function loadGovernanceReport(client){
  const generated=$("reportGenerated"),metricsEl=$("reportMetrics"),opsEl=$("reportOperations");
  generated.textContent="Actualisation du rapport…";
  try{
@@ -876,7 +876,7 @@ async function securityIncidentCall(client,body){
  if(data?.error)throw Error(data.error);
  return data;
 }
-async async function loadSecurityIncidents(client){
+async function loadSecurityIncidents(client){
  const el=$("securityIncidents"),sum=$("securityIncidentSummary");
  el.textContent="Chargement du registre…";
  try{
