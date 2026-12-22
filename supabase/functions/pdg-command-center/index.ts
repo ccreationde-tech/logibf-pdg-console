@@ -28,10 +28,10 @@ Deno.serve(async(req:Request)=>{
   if(action==="team"){
    const internalRoles=["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL","AGENT_TERRAIN","AGENT_IMMOBILIER"];
    const {data:assignments,error:assignError}=await admin.from("user_role_assignments").select("id,user_id,role_code,assigned_at").in("role_code",internalRoles).eq("is_active",true).is("revoked_at",null).order("assigned_at",{ascending:false}).limit(500);
-   if(assignError)return reply(500,{error:"Lecture des rôles de l'équipe impossible."});
+   if(assignError){console.error("TEAM_ASSIGNMENTS_ERROR",assignError);return reply(500,{error:"Lecture des rôles de l'équipe impossible.",code:assignError.code||"TEAM_ASSIGNMENTS_ERROR",detail:assignError.message||"Erreur Supabase non précisée."});}
    const ids=[...new Set((assignments??[]).map(x=>x.user_id))];
    const {data:profiles,error:profilesError}=ids.length?await admin.from("user_profiles").select("user_id,full_name,email,phone,city,account_status,avatar_path,created_at").in("user_id",ids):{data:[],error:null};
-   if(profilesError)return reply(500,{error:"Lecture des profils de l'équipe impossible."});
+   if(profilesError){console.error("TEAM_PROFILES_ERROR",profilesError);return reply(500,{error:"Lecture des profils de l'équipe impossible.",code:profilesError.code||"TEAM_PROFILES_ERROR",detail:profilesError.message||"Erreur Supabase non précisée."});}
    const members=await Promise.all((profiles??[]).map(async p=>{
     let avatar_url=null;
     if(p.avatar_path){
