@@ -16,6 +16,7 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:pdg,error:roleError}=await admin.from("user_role_assignments").select("id").eq("user_id",authData.user.id).eq("role_code","PDG_FONDATEUR").eq("is_active",true).is("revoked_at",null).maybeSingle();
   if(roleError)return reply(500,{error:"Vérification des droits impossible."});
+  if(!pdg)return reply(403,{error:"Accès réservé au PDG fondateur.",code:"PDG_REQUIRED"});
   const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
   if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
   if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
