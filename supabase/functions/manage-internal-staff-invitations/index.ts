@@ -60,6 +60,7 @@ const { data: pdgRole, error: pdgError } = await admin
       .maybeSingle();
 
     if (pdgError) return reply(500, { error: "Vérification des droits impossible." });
+    if (!pdgRole) return reply(403, { error: "Accès réservé au PDG fondateur.", code: "PDG_REQUIRED" });
       const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
       if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
       if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
