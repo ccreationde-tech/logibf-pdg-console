@@ -254,12 +254,19 @@ async function ensurePdgMfa(client){
  });
 }
 function loadSdk(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(Error("Chargement impossible"));document.head.appendChild(s)})}
+let pdgMfaPromise=null;
+async function requirePdgMfaOnce(client){
+ if(!pdgMfaPromise){
+  pdgMfaPromise=ensurePdgMfa(client).finally(()=>{pdgMfaPromise=null});
+ }
+ await pdgMfaPromise;
+}
 async function invokePdgFunction(client,functionName,body,fallback){
  let result=await client.functions.invoke(functionName,{body});
  if(result.error){
   let payload=null;
   try{const response=result.error.context;if(response&&typeof response.clone==="function")payload=await response.clone().json()}catch(_){}
-  if(payload?.code==="MFA_REQUIRED"){await ensurePdgMfa(client);show(true);result=await client.functions.invoke(functionName,{body});}
+  if(payload?.code==="MFA_REQUIRED"){await requirePdgMfaOnce(client);show(true);result=await client.functions.invoke(functionName,{body});}
  }
  if(result.error){
   let message=result.error.message||fallback||"Erreur du service sécurisé.",payload=null;
