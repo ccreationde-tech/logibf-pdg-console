@@ -271,7 +271,7 @@ async function loadTeam(client){
     if(response&&typeof response.clone==="function"){
      const payload=await response.clone().json();
      if(payload?.error)detail=payload.error;
-     if(payload?.code)detail+=" ("+payload.code+")";
+     if(payload?.code)detail+=" ("+payload.code+")";if(payload?.detail)detail+=" — "+payload.detail;
     }
    }catch(_){}
    throw Error(detail);
