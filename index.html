@@ -813,7 +813,7 @@ function exportGovernanceReport(){
  const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="LOGIBF_rapport_PDG_"+new Date(r.generated_at).toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
-async function sendOfficialAnnouncement(client,ev){
+async async function sendOfficialAnnouncement(client,ev){
  ev.preventDefault();
  const title=$("announcementTitle").value.trim(),body=$("announcementBody").value.trim(),b=$("sendAnnouncement");
  if(title.length<3||body.length<5){msg("announcementMsg","Complète le titre et le message.");return}
@@ -835,8 +835,10 @@ async function loadNotifications(client){
   if(error)throw error;
   const rows=data||[],unread=rows.filter(r=>!r.read_at).length;
   sum.innerHTML=[["Notifications",rows.length],["Non lues",unread],["Déjà lues",rows.length-unread]].map(x=>"<span><b>"+esc(x[1])+"</b>"+x[0]+"</span>").join("");
-  if(!rows.length){el.textContent="Aucune notification enregistrée pour le moment.";return}
-  el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Destinataire</th><th>Type</th><th>Titre</th><th>Message</th><th>État</th><th>Date</th></tr></thead><tbody>"+rows.map(r=>"<tr><td>"+esc(r.user_id)+"</td><td>"+esc(r.notification_type)+"</td><td>"+esc(r.title)+"</td><td>"+esc(r.body)+"</td><td>"+(r.read_at?"Lue":"Non lue")+"</td><td>"+esc(r.created_at?new Date(r.created_at).toLocaleString("fr-FR"):"—")+"</td></tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" notification(s) affichée(s), maximum 100.</p>";
+  const types=[...new Set(rows.map(r=>String(r.notification_type||"")).filter(Boolean))].sort();
+  el.innerHTML="<div class='row' style='gap:10px;flex-wrap:wrap;margin:10px 0'><input id='notificationSearchInput' type='search' placeholder='Rechercher destinataire, titre ou message…' aria-label='Rechercher les notifications' style='flex:1;min-width:210px'><select id='notificationReadFilter' aria-label='Filtrer par lecture' style='min-width:145px'><option value=''>Tous les états</option><option value='UNREAD'>Non lues</option><option value='READ'>Lues</option></select><select id='notificationTypeFilter' aria-label='Filtrer par type' style='min-width:145px'><option value=''>Tous les types</option>"+types.map(x=>"<option value='"+esc(x)+"'>"+esc(x)+"</option>").join("")+"</select></div><p id='notificationFilterCount' class='muted'></p>"+(rows.length?"<div style='overflow:auto'><table><thead><tr><th>Destinataire</th><th>Type</th><th>Titre</th><th>Message</th><th>État</th><th>Date</th></tr></thead><tbody>"+rows.map(r=>"<tr data-notification-row data-search='"+esc([r.user_id,r.notification_type,r.title,r.body].join(" ").toLocaleLowerCase("fr"))+"' data-read='"+(r.read_at?"READ":"UNREAD")+"' data-type='"+esc(r.notification_type||"")+"'><td>"+esc(r.user_id)+"</td><td>"+esc(r.notification_type)+"</td><td>"+esc(r.title)+"</td><td>"+esc(r.body)+"</td><td>"+(r.read_at?"Lue":"Non lue")+"</td><td>"+esc(r.created_at?new Date(r.created_at).toLocaleString("fr-FR"):"—")+"</td></tr>").join("")+"</tbody></table></div>":"<p class='muted'>Aucune notification enregistrée pour le moment.</p>")+"<p class='muted'>"+rows.length+" notification(s) chargée(s), maximum 100.</p>";
+  const filterNotifications=()=>{const q=$("notificationSearchInput").value.trim().toLocaleLowerCase("fr"),read=$("notificationReadFilter").value,type=$("notificationTypeFilter").value;let visible=0;el.querySelectorAll("[data-notification-row]").forEach(row=>{const ok=(!q||row.dataset.search.includes(q))&&(!read||row.dataset.read===read)&&(!type||row.dataset.type===type);row.hidden=!ok;if(ok)visible++});$("notificationFilterCount").textContent=visible+" notification(s) correspondent aux filtres."};
+  $("notificationSearchInput").addEventListener("input",filterNotifications);$("notificationReadFilter").addEventListener("change",filterNotifications);$("notificationTypeFilter").addEventListener("change",filterNotifications);filterNotifications();
  }catch(e){el.textContent="Lecture des notifications impossible : "+(e.message||e);sum.textContent="Résumé indisponible."}
 }
 async function securityIncidentCall(client,body){
