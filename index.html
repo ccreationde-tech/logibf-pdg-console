@@ -171,7 +171,9 @@ async function start(){
   const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   window.logibfPdgClient=client;
   button.disabled=false;button.textContent="Se connecter";
-  button.onclick=async()=>{
+  button.type="button";
+  button.addEventListener("click",async(event)=>{
+   event.preventDefault();
    const email=$("email").value.trim(),password=$("password").value;
    if(!email||!password){msg("loginMsg","Entre ton adresse e-mail et ton mot de passe.");return}
    button.disabled=true;button.textContent="Connexion en cours…";
@@ -184,7 +186,7 @@ async function start(){
     await refresh(client);
    }catch(e){msg("loginMsg","Connexion impossible : "+(e.message||"Erreur inconnue"))}
    finally{button.disabled=false;button.textContent="Se connecter"}
-  };
+  });
   $("logout").onclick=async()=>{await client.auth.signOut();show(false)};
   $("refreshFounderTools").onclick=()=>loadFounderTools(client);
   $("founderDecisionForm").onsubmit=async e=>{e.preventDefault();const b=$("saveFounderDecision");b.disabled=true;try{await founderGovernanceCall(client,{action:"create_decision",title:$("founderDecisionTitle").value,category:$("founderDecisionCategory").value,body:$("founderDecisionBody").value});$("founderDecisionForm").reset();msg("founderDecisionMsg","Décision enregistrée dans le coffre stratégique.");await loadFounderDecisions(client)}catch(err){msg("founderDecisionMsg","Enregistrement impossible : "+err.message)}finally{b.disabled=false}};
