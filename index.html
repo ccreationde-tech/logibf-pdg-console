@@ -165,6 +165,24 @@ a{color:#79dfff}
 .q-mobile-toggle{display:none}
 @media(max-width:900px){.q-shell{grid-template-columns:220px minmax(0,1fr)}.q-main{padding:0 13px 18px}}
 @media(max-width:680px){.q-shell{grid-template-columns:1fr;overflow:visible}.q-sidebar{border-right:0;border-bottom:1px solid #263b59;padding:10px}.q-side-brand{padding:5px 8px 10px}.q-side-scroll{max-height:190px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.q-group-label{grid-column:1/-1;padding:8px}.q-nav{font-size:11px;padding:9px}.q-main{padding:0 11px 16px}.q-topbar{min-height:58px}.q-shell #centerDetail{min-height:280px!important}}
+
+/* QUANTUM 1 — navigation sans mini-zone de défilement */
+.q-side-scroll{max-height:none!important;overflow:visible!important;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:3px}
+.q-group-label{grid-column:1/-1}
+.q-nav{min-height:38px;margin:0!important;padding:8px 7px!important;font-size:11px!important;gap:6px!important}
+.q-nav .q-num{min-width:18px!important}
+@media(max-width:680px){
+ .q-side-scroll{max-height:none!important;overflow:visible!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+ .q-group-label{grid-column:1/-1!important;padding:8px 5px 5px!important}
+ .q-nav{min-width:0!important;min-height:48px!important;padding:7px 6px!important;font-size:10px!important;line-height:1.2!important;align-items:flex-start!important;overflow-wrap:anywhere}
+ .q-nav .q-num{min-width:16px!important;font-size:9px!important}
+ .q-shell{margin-top:12px!important}
+ .q-sidebar{gap:7px!important}
+}
+@media(max-width:380px){
+ .q-side-scroll{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .q-nav{min-height:42px!important;font-size:10px!important}
+}
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
