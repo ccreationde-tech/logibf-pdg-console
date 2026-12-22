@@ -36,6 +36,32 @@
 @media(max-width:760px){.center-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.center-menu button.center-tile{min-height:94px;padding:10px}.center-tile-name{font-size:12px}.center-detail{padding:16px}}
 @media(max-width:420px){.center-menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* PDG ANALYTICS */
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:16px;margin-top:18px}
+.analytics-panel{background:linear-gradient(145deg,#141d2b,#0c121c);border:1px solid #303d51;border-radius:16px;padding:20px;min-width:0}
+.analytics-panel h3{margin:0 0 6px;color:#f4f6fa;font-size:16px}
+.analytics-kicker{font-size:11px;letter-spacing:1.2px;color:var(--gold);font-weight:800;text-transform:uppercase}
+.analytics-bars{display:grid;gap:15px;margin-top:18px}
+.analytics-bar-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#dce3ee}
+.analytics-bar-head strong{color:var(--gold);font-variant-numeric:tabular-nums}
+.analytics-track{height:9px;background:#263244;border-radius:99px;overflow:hidden;margin-top:7px}
+.analytics-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#9b793e,#e4c47c);min-width:2px}
+.analytics-empty{padding:18px;border:1px dashed #3a4659;border-radius:12px;color:var(--muted);font-size:13px;margin-top:14px}
+.analytics-donut-wrap{display:flex;align-items:center;gap:20px;margin-top:18px;flex-wrap:wrap}
+.analytics-donut{width:150px;height:150px;flex:0 0 150px;border-radius:50%;position:relative;display:grid;place-items:center;background:#263244}
+.analytics-donut:after{content:"";position:absolute;inset:22px;border-radius:50%;background:#101722;border:1px solid #303d51}
+.analytics-donut-center{z-index:1;text-align:center}
+.analytics-donut-center strong{display:block;font-size:25px;color:#f5f6f8}
+.analytics-donut-center span{font-size:10px;color:var(--muted)}
+.analytics-legend{display:grid;gap:10px;min-width:150px;flex:1}
+.analytics-legend-item{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#dce3ee}
+.analytics-legend-label{display:flex;align-items:center;gap:8px}
+.analytics-dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:0 0 9px}
+.analytics-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.analytics-panel{padding:15px}.analytics-donut-wrap{gap:14px}.analytics-donut{width:125px;height:125px;flex-basis:125px}.analytics-donut:after{inset:19px}}
+
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
@@ -76,7 +102,7 @@
  </form>
  <div id="globalLockMsg" class="notice hidden"></div>
 </div>
-<div id="dashboardCard" class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="visitPublicSite" type="button" title="Le site public sera relié dès que l’application LOGIBF sera créée.">↗ VISITER LE SITE <span style="font-size:10px;opacity:.8">· BIENTÔT</span></button><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div></div>
+<div id="dashboardCard" class="card"><div class="row"><div><h2 id="welcome">Tableau de bord</h2><div class="muted">Vue générale de la plateforme LOGIBF</div></div><div class="row" style="align-items:center;justify-content:flex-end"><button class="secondary" id="visitPublicSite" type="button" title="Le site public sera relié dès que l’application LOGIBF sera créée.">↗ VISITER LE SITE <span style="font-size:10px;opacity:.8">· BIENTÔT</span></button><button class="secondary" id="openTeam" type="button">Mes employés et agents</button><button class="secondary" id="logout">Déconnexion</button></div></div><div class="grid" id="metrics"><div class="metric">Chargement…</div></div><section class="analytics-grid" id="executiveAnalytics"><div class="analytics-panel"><div class="analytics-kicker">Performance de la plateforme</div><h3>Volumes enregistrés</h3><p class="muted" style="font-size:12px;margin:0">Comparaison des indicateurs disponibles dans le serveur.</p><div id="analyticsBars" class="analytics-bars"><div class="analytics-empty">Chargement des indicateurs…</div></div><div class="analytics-foot">Volumes actuels uniquement : aucune évolution historique n'est inventée.</div></div><div class="analytics-panel"><div class="analytics-kicker">Pilotage de la gouvernance</div><h3>État des centres</h3><p class="muted" style="font-size:12px;margin:0">Répartition selon le niveau de mise en place enregistré.</p><div id="analyticsCenters"><div class="analytics-empty">Chargement des centres…</div></div><div class="analytics-foot">Données issues du résumé réel des centres LOGIBF.</div></div></section></div>
 <section class="card" id="pdgFounderVault" style="border-color:var(--gold)">
 <div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;color:var(--gold)">Coffre stratégique et délégations PDG</h2><p class="muted">Décisions fondatrices privées et registre des délégations temporaires.</p></div><button class="secondary" id="refreshFounderTools" type="button">Actualiser</button></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -948,6 +974,21 @@ function renderGlobalLockState(d){
  $("globalLockActivateForm").classList.toggle("hidden",!!d.active);
  $("globalLockDeactivateForm").classList.toggle("hidden",!d.active);
 }
+
+function renderExecutiveAnalytics(metrics,summary){
+ const labels={listings:"Annonces",utilisateurs_ordinaires:"Utilisateurs",agencies:"Agences",payment_transactions:"Transactions",internal_missions:"Missions",claims:"Réclamations",contact_requests:"Demandes de contact",role_access_requests:"Demandes de rôle"};
+ const order=["listings","utilisateurs_ordinaires","agencies","payment_transactions","internal_missions","claims","contact_requests","role_access_requests"];
+ const rows=order.filter(k=>metrics&&metrics[k]!==undefined&&metrics[k]!==null&&Number.isFinite(Number(metrics[k]))).map(k=>({label:labels[k],value:Math.max(0,Number(metrics[k]))}));
+ const bars=$("analyticsBars");
+ if(!rows.length){bars.innerHTML="<div class='analytics-empty'>Aucun compteur numérique disponible pour le moment.</div>";}
+ else{const max=Math.max(1,...rows.map(x=>x.value));bars.innerHTML=rows.map(x=>"<div><div class='analytics-bar-head'><span>"+esc(x.label)+"</span><strong>"+esc(x.value.toLocaleString("fr-FR"))+"</strong></div><div class='analytics-track'><div class='analytics-fill' style='width:"+Math.max(x.value>0?2:0,x.value/max*100)+"%'></div></div></div>").join("");}
+ const states=[["Mises en place",Number(summary?.implemented)||0,"#d7b56d"],["Partielles",Number(summary?.partial)||0,"#7f9fc7"],["À développer",Number(summary?.to_build)||0,"#b77e72"],["Services externes",Number(summary?.external)||0,"#8d9aab"]];
+ const total=states.reduce((n,x)=>n+x[1],0),el=$("analyticsCenters");
+ if(!total){el.innerHTML="<div class='analytics-empty'>Le résumé de mise en place des centres n'est pas encore disponible.</div>";return;}
+ let cursor=0;const stops=states.map(x=>{const start=cursor;cursor+=x[1]/total*100;return x[2]+" "+start.toFixed(2)+"% "+cursor.toFixed(2)+"%";}).join(",");
+ el.innerHTML="<div class='analytics-donut-wrap'><div class='analytics-donut' style='background:conic-gradient("+stops+")'><div class='analytics-donut-center'><strong>"+total+"</strong><span>opérations</span></div></div><div class='analytics-legend'>"+states.map(x=>"<div class='analytics-legend-item'><span class='analytics-legend-label'><i class='analytics-dot' style='background:"+x[2]+"'></i>"+x[0]+"</span><strong>"+x[1]+"</strong></div>").join("")+"</div></div>";
+}
+
 async function refresh(client){
  try{
   const lock=await globalLockCall(client,"status");
@@ -956,6 +997,7 @@ async function refresh(client){
   $("welcome").textContent="Bienvenue"+(d.profile?.full_name?" "+d.profile.full_name:"");
   const labels={utilisateurs_ordinaires:"Utilisateurs ordinaires",pdg_fondateurs:"PDG fondateurs",listings:"Annonces",agencies:"Agences",role_access_requests:"Demandes de rôle",claims:"Réclamations",internal_missions:"Missions internes",payment_transactions:"Paiements",expenses:"Dépenses",contact_requests:"Demandes de contact"};
   $("metrics").innerHTML=Object.entries(m).map(([k,v])=>"<div class='metric'>"+esc(labels[k]||k.replaceAll("_"," "))+"<strong>"+esc(v??"Indisponible")+"</strong></div>").join("")||"<div class='metric'>Tableau de bord chargé</div>";
+  renderExecutiveAnalytics(m,d.operation_summary||{});
   renderCenters(d.centers||[],d.operation_summary||{});
   if(lock.active){
    document.querySelectorAll("#app > div.card").forEach(card=>{if(!["globalLockCard","dashboardCard"].includes(card.id))card.classList.add("hidden")});
