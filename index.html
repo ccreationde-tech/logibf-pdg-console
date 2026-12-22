@@ -144,6 +144,27 @@ a{color:#79dfff}
 .module-link-dot{color:#72dcff;font-size:9px}.module-link-arrow{color:#7891b2;font-size:12px}
 @media(min-width:1181px){.center-menu{grid-template-rows:none!important;grid-auto-flow:row!important;align-content:start!important}.center-menu-section{position:sticky;top:0;z-index:2;background:#101a2c}.center-detail{overflow-y:auto!important}}
 @media(max-width:820px){.center-menu-section{grid-column:1/-1}.center-menu button.center-module-link{min-height:54px}}
+
+/* QUANTUM 1 — vraie coque applicative */
+.q-shell{display:grid;grid-template-columns:264px minmax(0,1fr);gap:0;min-height:calc(100vh - 110px);margin-top:22px;border:1px solid #263b59;border-radius:20px;overflow:hidden;background:#091322;box-shadow:0 24px 70px #0006}
+.q-sidebar{background:linear-gradient(180deg,#101d32,#0b1424);border-right:1px solid #263b59;padding:18px 13px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.q-side-brand{padding:8px 10px 17px;border-bottom:1px solid #263b59}.q-side-brand b{display:block;color:#72dcff;font-size:15px;letter-spacing:2px}.q-side-brand small{color:#91a5c2}
+.q-side-scroll{overflow:auto;max-height:calc(100vh - 220px);padding-right:3px}.q-group-label{font-size:10px;letter-spacing:1.5px;color:#6f89ac;font-weight:850;padding:13px 10px 7px}
+.q-nav{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;margin:2px 0;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#b9c9df!important;font-size:12px;font-weight:650}
+.q-nav:hover,.q-nav.active{background:linear-gradient(100deg,#173b58,#22264a)!important;border-color:#3c83ad!important;color:#fff!important}
+.q-nav .q-num{color:#69d8ff;font-size:10px;min-width:23px;font-weight:850}
+.q-main{min-width:0;padding:0 20px 24px;background:radial-gradient(ellipse at 70% 0,#142746 0,transparent 46%)}
+.q-topbar{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #263b59;margin-bottom:18px}
+.q-topbar-title{font-size:13px;font-weight:800;color:#e8f2ff}.q-topbar-sub{font-size:11px;color:#8fa5c4;margin-top:3px}
+.q-workspace{min-width:0}.q-workspace>.card{margin-top:0;margin-bottom:16px}
+.q-shell .q-hidden-page{display:none!important}
+.q-shell #centerMenu{display:none!important}
+.q-shell #centerDetail{position:static!important;max-height:none!important;min-height:420px!important}
+.q-shell .governance-layout{display:block!important}
+.q-shell #centerSummary{margin-bottom:14px}
+.q-mobile-toggle{display:none}
+@media(max-width:900px){.q-shell{grid-template-columns:220px minmax(0,1fr)}.q-main{padding:0 13px 18px}}
+@media(max-width:680px){.q-shell{grid-template-columns:1fr;overflow:visible}.q-sidebar{border-right:0;border-bottom:1px solid #263b59;padding:10px}.q-side-brand{padding:5px 8px 10px}.q-side-scroll{max-height:190px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.q-group-label{grid-column:1/-1;padding:8px}.q-nav{font-size:11px;padding:9px}.q-main{padding:0 11px 16px}.q-topbar{min-height:58px}.q-shell #centerDetail{min-height:280px!important}}
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
@@ -1236,28 +1257,6 @@ async function loadFounderTools(client){
  try{const d=await command(client,"team"),members=d.members||[];const select=$("founderDelegateUser");select.innerHTML="<option value=''>Choisir un collaborateur</option>"+members.filter(m=>m.account_status==="ACTIF"&&(m.roles||[]).some(r=>["DIRECTEUR_OPERATIONS","ADMINISTRATEUR","SPECIALISTE","PROFESSIONNEL","AGENT_TERRAIN"].includes(r.role_code))).map(m=>"<option value='"+esc(m.user_id)+"'>"+esc(m.full_name||m.email||m.user_id)+" · "+esc((m.roles||[]).map(r=>r.role_code).join(", "))+"</option>").join("");if(select.options.length===1)select.innerHTML="<option value=''>Aucun collaborateur interne actif pour le moment</option>"}catch(e){$("founderDelegateUser").innerHTML="<option value=''>Liste indisponible</option>"}
  await Promise.all([loadFounderDecisions(client),loadFounderDelegations(client)]);
 }
-
-
-/* QUANTUM 1 — vraie coque applicative */
-.q-shell{display:grid;grid-template-columns:264px minmax(0,1fr);gap:0;min-height:calc(100vh - 110px);margin-top:22px;border:1px solid #263b59;border-radius:20px;overflow:hidden;background:#091322;box-shadow:0 24px 70px #0006}
-.q-sidebar{background:linear-gradient(180deg,#101d32,#0b1424);border-right:1px solid #263b59;padding:18px 13px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.q-side-brand{padding:8px 10px 17px;border-bottom:1px solid #263b59}.q-side-brand b{display:block;color:#72dcff;font-size:15px;letter-spacing:2px}.q-side-brand small{color:#91a5c2}
-.q-side-scroll{overflow:auto;max-height:calc(100vh - 220px);padding-right:3px}.q-group-label{font-size:10px;letter-spacing:1.5px;color:#6f89ac;font-weight:850;padding:13px 10px 7px}
-.q-nav{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;margin:2px 0;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#b9c9df!important;font-size:12px;font-weight:650}
-.q-nav:hover,.q-nav.active{background:linear-gradient(100deg,#173b58,#22264a)!important;border-color:#3c83ad!important;color:#fff!important}
-.q-nav .q-num{color:#69d8ff;font-size:10px;min-width:23px;font-weight:850}
-.q-main{min-width:0;padding:0 20px 24px;background:radial-gradient(ellipse at 70% 0,#142746 0,transparent 46%)}
-.q-topbar{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #263b59;margin-bottom:18px}
-.q-topbar-title{font-size:13px;font-weight:800;color:#e8f2ff}.q-topbar-sub{font-size:11px;color:#8fa5c4;margin-top:3px}
-.q-workspace{min-width:0}.q-workspace>.card{margin-top:0;margin-bottom:16px}
-.q-shell .q-hidden-page{display:none!important}
-.q-shell #centerMenu{display:none!important}
-.q-shell #centerDetail{position:static!important;max-height:none!important;min-height:420px!important}
-.q-shell .governance-layout{display:block!important}
-.q-shell #centerSummary{margin-bottom:14px}
-.q-mobile-toggle{display:none}
-@media(max-width:900px){.q-shell{grid-template-columns:220px minmax(0,1fr)}.q-main{padding:0 13px 18px}}
-@media(max-width:680px){.q-shell{grid-template-columns:1fr;overflow:visible}.q-sidebar{border-right:0;border-bottom:1px solid #263b59;padding:10px}.q-side-brand{padding:5px 8px 10px}.q-side-scroll{max-height:190px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.q-group-label{grid-column:1/-1;padding:8px}.q-nav{font-size:11px;padding:9px}.q-main{padding:0 11px 16px}.q-topbar{min-height:58px}.q-shell #centerDetail{min-height:280px!important}}
 
 
 function buildQuantumShell(){
