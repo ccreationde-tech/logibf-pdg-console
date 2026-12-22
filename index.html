@@ -1288,6 +1288,7 @@ function buildQuantumShell(){
  const assigned=new Set();
  groups.forEach(([g,terms])=>{const matches=moduleButtons.filter(b=>terms.some(t=>(b.textContent||"").toLocaleLowerCase("fr").includes(t))&&!assigned.has(b));if(matches.length){addGroup(g);matches.forEach(b=>{assigned.add(b);add(b.textContent.replace(/[◆↗]/g,"").trim(),"module",b.dataset.moduleIndex,undefined,"•")})}});
  const extras=moduleButtons.filter(b=>!assigned.has(b));if(extras.length){addGroup("AUTRES OUTILS");extras.forEach(b=>add(b.textContent.replace(/[◆↗]/g,"").trim(),"module",b.dataset.moduleIndex,undefined,"•"))}
+ addGroup("SÉCURITÉ");add("Verrouillage général","page",undefined,"globalLockCard","!");
  addGroup("ESPACE FONDATEUR");add("Coffre stratégique et délégations","page",undefined,"pdgFounderVault","★");add("Options personnelles","page",undefined,"pdgPersonalOptions","⚙");add("Mon cercle de confiance","page",undefined,"myCirclePanel","◎");
  const pages=Array.from(workspace.children);
  const dashboard=$("dashboardCard"),lock=$("globalLockCard"),vault=$("pdgFounderVault"),personal=$("pdgPersonalOptions"),circle=$("myCirclePanel");
