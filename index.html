@@ -1237,5 +1237,87 @@ async function loadFounderTools(client){
  await Promise.all([loadFounderDecisions(client),loadFounderDelegations(client)]);
 }
 
+
+/* QUANTUM 1 — vraie coque applicative */
+.q-shell{display:grid;grid-template-columns:264px minmax(0,1fr);gap:0;min-height:calc(100vh - 110px);margin-top:22px;border:1px solid #263b59;border-radius:20px;overflow:hidden;background:#091322;box-shadow:0 24px 70px #0006}
+.q-sidebar{background:linear-gradient(180deg,#101d32,#0b1424);border-right:1px solid #263b59;padding:18px 13px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.q-side-brand{padding:8px 10px 17px;border-bottom:1px solid #263b59}.q-side-brand b{display:block;color:#72dcff;font-size:15px;letter-spacing:2px}.q-side-brand small{color:#91a5c2}
+.q-side-scroll{overflow:auto;max-height:calc(100vh - 220px);padding-right:3px}.q-group-label{font-size:10px;letter-spacing:1.5px;color:#6f89ac;font-weight:850;padding:13px 10px 7px}
+.q-nav{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;margin:2px 0;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#b9c9df!important;font-size:12px;font-weight:650}
+.q-nav:hover,.q-nav.active{background:linear-gradient(100deg,#173b58,#22264a)!important;border-color:#3c83ad!important;color:#fff!important}
+.q-nav .q-num{color:#69d8ff;font-size:10px;min-width:23px;font-weight:850}
+.q-main{min-width:0;padding:0 20px 24px;background:radial-gradient(ellipse at 70% 0,#142746 0,transparent 46%)}
+.q-topbar{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #263b59;margin-bottom:18px}
+.q-topbar-title{font-size:13px;font-weight:800;color:#e8f2ff}.q-topbar-sub{font-size:11px;color:#8fa5c4;margin-top:3px}
+.q-workspace{min-width:0}.q-workspace>.card{margin-top:0;margin-bottom:16px}
+.q-shell .q-hidden-page{display:none!important}
+.q-shell #centerMenu{display:none!important}
+.q-shell #centerDetail{position:static!important;max-height:none!important;min-height:420px!important}
+.q-shell .governance-layout{display:block!important}
+.q-shell #centerSummary{margin-bottom:14px}
+.q-mobile-toggle{display:none}
+@media(max-width:900px){.q-shell{grid-template-columns:220px minmax(0,1fr)}.q-main{padding:0 13px 18px}}
+@media(max-width:680px){.q-shell{grid-template-columns:1fr;overflow:visible}.q-sidebar{border-right:0;border-bottom:1px solid #263b59;padding:10px}.q-side-brand{padding:5px 8px 10px}.q-side-scroll{max-height:190px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.q-group-label{grid-column:1/-1;padding:8px}.q-nav{font-size:11px;padding:9px}.q-main{padding:0 11px 16px}.q-topbar{min-height:58px}.q-shell #centerDetail{min-height:280px!important}}
+
+
+function buildQuantumShell(){
+ const app=$("app");if(!app||app.querySelector(".q-shell"))return;
+ const governance=Array.from(app.children).find(el=>el.querySelector&&el.querySelector("#centerMenu"));
+ if(!governance)return;
+ const shell=document.createElement("div");shell.className="q-shell";
+ const sidebar=document.createElement("aside");sidebar.className="q-sidebar";
+ sidebar.innerHTML="<div class='q-side-brand'><b>LOGIBF / QUANTUM</b><small>Commandement central · PDG</small></div><nav class='q-side-scroll' id='qSideNav' aria-label='Navigation PDG'></nav>";
+ const main=document.createElement("section");main.className="q-main";
+ const top=document.createElement("div");top.className="q-topbar";
+ top.innerHTML="<div><div class='q-topbar-title' id='qPageTitle'>TABLEAU DE BORD</div><div class='q-topbar-sub'>Espace de commandement sécurisé</div></div><div class='row' style='justify-content:flex-end'><button class='secondary' id='qOpenTeam' type='button'>Équipes</button><button class='secondary' id='qLogout' type='button'>Quitter</button></div>";
+ const workspace=document.createElement("div");workspace.className="q-workspace";workspace.id="qWorkspace";
+ main.append(top,workspace);shell.append(sidebar,main);
+ const movable=Array.from(app.children).filter(el=>el!==shell&&el.id!=="teamOverlay"&&el.tagName!=="SCRIPT");
+ const anchor=app.querySelector("#teamOverlay");if(anchor)anchor.after(shell);else app.prepend(shell);
+ movable.forEach(el=>workspace.appendChild(el));
+ const nav=$("qSideNav");
+ const addGroup=(label)=>{const h=document.createElement("div");h.className="q-group-label";h.textContent=label;nav.appendChild(h)};
+ const add=(label,kind,index,target,num)=>{const b=document.createElement("button");b.type="button";b.className="q-nav";b.innerHTML="<span class='q-num'>"+(num||"◆")+"</span><span>"+label+"</span>";b.dataset.kind=kind;if(index!==undefined)b.dataset.index=index;if(target)b.dataset.target=target;nav.appendChild(b);return b};
+ addGroup("VUE GÉNÉRALE");add("Tableau de bord","dashboard",undefined,"dashboardCard","⌂");
+ addGroup("GOUVERNANCE · 18 CENTRES");
+ const centerButtons=Array.from($("centerMenu").querySelectorAll("[data-center-index]"));
+ centerButtons.forEach((b,i)=>add(b.querySelector(".center-tile-name")?.textContent||b.textContent,"center",i,undefined,String(i+1).padStart(2,"0")));
+ addGroup("ESPACES OPÉRATIONNELS");
+ const moduleButtons=Array.from($("centerMenu").querySelectorAll("[data-module-index]"));
+ const groups=[["ADMINISTRATION",["utilisateur","rôle","accès","délégation","audit"]],["ACTIVITÉ IMMOBILIÈRE",["annonce","agence","propriétaire","partenaire"]],["PILOTAGE",["mission","finance","paiement","réclamation","litige","communication","rapport","statistique","technique","sécurité","urgence"]]];
+ const assigned=new Set();
+ groups.forEach(([g,terms])=>{const matches=moduleButtons.filter(b=>terms.some(t=>(b.textContent||"").toLocaleLowerCase("fr").includes(t))&&!assigned.has(b));if(matches.length){addGroup(g);matches.forEach(b=>{assigned.add(b);add(b.textContent.replace(/[◆↗]/g,"").trim(),"module",b.dataset.moduleIndex,undefined,"•")})}});
+ const extras=moduleButtons.filter(b=>!assigned.has(b));if(extras.length){addGroup("AUTRES OUTILS");extras.forEach(b=>add(b.textContent.replace(/[◆↗]/g,"").trim(),"module",b.dataset.moduleIndex,undefined,"•"))}
+ addGroup("ESPACE FONDATEUR");add("Coffre stratégique et délégations","page",undefined,"pdgFounderVault","★");add("Options personnelles","page",undefined,"pdgPersonalOptions","⚙");add("Mon cercle de confiance","page",undefined,"myCirclePanel","◎");
+ const pages=Array.from(workspace.children);
+ const dashboard=$("dashboardCard"),lock=$("globalLockCard"),vault=$("pdgFounderVault"),personal=$("pdgPersonalOptions"),circle=$("myCirclePanel");
+ const governanceCard=governance;
+ pages.forEach(el=>{if(el.classList.contains("card")&&![dashboard,lock,governanceCard].includes(el))el.classList.add("q-hidden-page")});
+ if(dashboard)dashboard.classList.remove("q-hidden-page");
+ if(lock)lock.classList.add("q-hidden-page");
+ const title=$("qPageTitle");
+ function showPage(el,label,button){
+   pages.forEach(x=>{if(x.classList.contains("card"))x.classList.add("q-hidden-page")});
+   if(el){el.classList.remove("q-hidden-page");el.scrollTop=0}
+   if(dashboard&&el!==dashboard&&lock)lock.classList.add("q-hidden-page");
+   if(title)title.textContent=label.toLocaleUpperCase("fr");
+   nav.querySelectorAll(".q-nav").forEach(x=>x.classList.toggle("active",x===button));
+   if(el===governanceCard&&lock)lock.classList.add("q-hidden-page");
+ }
+ nav.addEventListener("click",ev=>{
+   const b=ev.target.closest(".q-nav");if(!b)return;
+   if(b.dataset.kind==="dashboard"){showPage(dashboard,"Tableau de bord",b);return}
+   if(b.dataset.kind==="page"){const el=$(b.dataset.target);if(el===circle){el.classList.remove("hidden");showPage(el,"Mon cercle de confiance",b);loadMyCircle()}else showPage(el,b.textContent.trim(),b);return}
+   showPage(governanceCard,b.textContent.trim(),b);
+   if(b.dataset.kind==="center"){const original=$("centerMenu").querySelector("[data-center-index='"+b.dataset.index+"']");if(original)original.click()}
+   if(b.dataset.kind==="module"){const original=$("centerMenu").querySelector("[data-module-index='"+b.dataset.index+"']");if(original)original.click()}
+ });
+ $("qOpenTeam").addEventListener("click",()=>$("openTeam").click());
+ $("qLogout").addEventListener("click",()=>$("logout").click());
+ showPage(dashboard,"Tableau de bord",nav.querySelector("[data-kind='dashboard']"));
+}
+const _renderCentersQuantum=renderCenters;
+renderCenters=function(...args){_renderCentersQuantum(...args);buildQuantumShell()};
+
 start();
 </script></body></html>
