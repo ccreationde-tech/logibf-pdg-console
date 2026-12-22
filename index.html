@@ -816,7 +816,7 @@ function exportGovernanceReport(){
  const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="LOGIBF_rapport_PDG_"+new Date(r.generated_at).toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
-async async function sendOfficialAnnouncement(client,ev){
+async function sendOfficialAnnouncement(client,ev){
  ev.preventDefault();
  const title=$("announcementTitle").value.trim(),body=$("announcementBody").value.trim(),b=$("sendAnnouncement");
  if(title.length<3||body.length<5){msg("announcementMsg","Complète le titre et le message.");return}
@@ -850,7 +850,7 @@ async function securityIncidentCall(client,body){
  if(data?.error)throw Error(data.error);
  return data;
 }
-async function loadSecurityIncidents(client){
+async async function loadSecurityIncidents(client){
  const el=$("securityIncidents"),sum=$("securityIncidentSummary");
  el.textContent="Chargement du registre…";
  try{
