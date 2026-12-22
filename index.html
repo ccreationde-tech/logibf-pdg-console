@@ -320,7 +320,7 @@ async function start(){
   button.addEventListener("click",async(event)=>{
    event.preventDefault();
    const client=window.logibfPdgClient;
-   if(!client){button.disabled=true;button.textContent="Rechargement du service…";await start();return}
+   if(!client){button.disabled=true;button.textContent="Rechargement du service…";try{await start();if(window.logibfPdgClient){button.disabled=false;button.click();return}msg("loginMsg","Le service de connexion n’est pas prêt. Appuie sur Réessayer le chargement.");}catch(initError){msg("loginMsg","Initialisation impossible : "+(initError.message||"Erreur inconnue"));}finally{button.disabled=false;if(button.textContent==="Rechargement du service…")button.textContent="Se connecter"}return}
    const email=$("email").value.trim(),password=$("password").value;
    if(!email||!password){msg("loginMsg","Entre ton adresse e-mail et ton mot de passe.");return}
    button.disabled=true;button.textContent="Connexion en cours…";
