@@ -599,16 +599,30 @@ async function loadActiveStaffRoles(client){
   const rows=data.assignments||[];
   if(!rows.length){el.textContent="Aucun rôle interne actif enregistré.";return}
   const labels={DIRECTEUR_OPERATIONS:"Directeur des opérations",ADMINISTRATEUR:"Administrateur",SPECIALISTE:"Spécialiste LOGIBF",PROFESSIONNEL:"Professionnel LOGIBF",AGENT_TERRAIN:"Agent terrain"};
-  el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Personne</th><th>E-mail</th><th>Rôle actif</th><th>Attribué le</th><th>Contrôle</th></tr></thead><tbody>"+rows.map(r=>"<tr><td>"+esc(r.profile?.full_name||"—")+"</td><td>"+esc(r.profile?.email||"—")+"</td><td>"+esc(labels[r.role_code]||r.role_code)+"</td><td>"+esc(r.assigned_at?new Date(r.assigned_at).toLocaleString("fr-FR"):"—")+"</td><td><button class='secondary' type='button' data-revoke-staff-role='"+esc(r.id)+"'>Retirer le rôle</button></td></tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" rôle(s) affiché(s), maximum 200.</p>"+(data.limited?"<p class='notice'>Liste limitée aux 200 accès les plus récents.</p>":"");
-  el.querySelectorAll("[data-revoke-staff-role]").forEach(b=>b.addEventListener("click",async()=>{
-   if(!confirm("Retirer définitivement ce rôle interne actif ? La personne perdra les droits associés."))return;
-   b.disabled=true;
-   try{
-    const {data:result,error:invokeError}=await client.functions.invoke("manage-internal-staff-invitations",{body:{action:"revoke_role",assignment_id:b.dataset.revokeStaffRole}});
-    if(invokeError)throw invokeError;if(result?.error)throw Error(result.error);
-    alert("Rôle interne retiré.");await loadActiveStaffRoles(client);
-   }catch(e){alert("Révocation impossible : "+(e.message||e));b.disabled=false}
-  }));
+  const roleOptions=Object.keys(labels).map(code=>"<option value='"+code+"'>"+labels[code]+"</option>").join("");
+  el.innerHTML="<div class='row' style='gap:10px;flex-wrap:wrap;margin:12px 0'><input id='staffRoleSearch' type='search' placeholder='Rechercher un nom ou un e-mail' aria-label='Rechercher un membre' style='flex:2;min-width:210px'><select id='staffRoleFilter' aria-label='Filtrer par rôle' style='flex:1;min-width:190px'><option value=''>Tous les rôles</option>"+roleOptions+"</select></div><div id='staffRoleResults' aria-live='polite'></div>";
+  const search=$("staffRoleSearch"),filter=$("staffRoleFilter"),results=$("staffRoleResults");
+  function render(){
+   const q=search.value.trim().toLocaleLowerCase("fr");
+   const role=filter.value;
+   const filtered=rows.filter(r=>{
+    const name=r.profile?.full_name||"",email=r.profile?.email||"";
+    return (!q||(name+" "+email).toLocaleLowerCase("fr").includes(q))&&(!role||r.role_code===role);
+   });
+   results.innerHTML=filtered.length?"<div style='overflow:auto'><table><thead><tr><th>Personne</th><th>E-mail</th><th>Rôle actif</th><th>Attribué le</th><th>Contrôle</th></tr></thead><tbody>"+filtered.map(r=>"<tr><td>"+esc(r.profile?.full_name||"—")+"</td><td>"+esc(r.profile?.email||"—")+"</td><td>"+esc(labels[r.role_code]||r.role_code||"—")+"</td><td>"+esc(r.assigned_at?new Date(r.assigned_at).toLocaleString("fr-FR"):"—")+"</td><td><button class='secondary' type='button' data-revoke-staff-role='"+esc(r.id)+"'>Retirer le rôle</button></td></tr>").join("")+"</tbody></table></div>":"<p class='muted'>Aucun accès ne correspond à cette recherche.</p>";
+   results.querySelectorAll("[data-revoke-staff-role]").forEach(b=>b.addEventListener("click",async()=>{
+    if(!confirm("Retirer définitivement ce rôle interne actif ? La personne perdra les droits associés."))return;
+    b.disabled=true;
+    try{
+     const {data:result,error:invokeError}=await client.functions.invoke("manage-internal-staff-invitations",{body:{action:"revoke_role",assignment_id:b.dataset.revokeStaffRole}});
+     if(invokeError)throw invokeError;if(result?.error)throw Error(result.error);
+     alert("Rôle interne retiré.");await loadActiveStaffRoles(client);
+    }catch(e){alert("Révocation impossible : "+(e.message||e));b.disabled=false}
+   }));
+   results.insertAdjacentHTML("beforeend","<p class='muted'>"+filtered.length+" accès affiché(s) sur "+rows.length+" chargé(s), maximum 200.</p>");
+  }
+  search.addEventListener("input",render);filter.addEventListener("change",render);render();
+  if(data.limited)results.insertAdjacentHTML("beforeend","<p class='notice'>Liste limitée aux 200 accès les plus récents.</p>");
  }catch(e){el.textContent="Impossible de charger les accès actifs : "+(e.message||e)}
 }
 async function loadInvitations(client){
