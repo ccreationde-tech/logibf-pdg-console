@@ -1300,10 +1300,8 @@ function buildQuantumShell(){
  function showPage(el,label,button){
    pages.forEach(x=>{if(x.classList.contains("card"))x.classList.add("q-hidden-page")});
    if(el){el.classList.remove("q-hidden-page");el.scrollTop=0}
-   if(dashboard&&el!==dashboard&&lock)lock.classList.add("q-hidden-page");
    if(title)title.textContent=label.toLocaleUpperCase("fr");
    nav.querySelectorAll(".q-nav").forEach(x=>x.classList.toggle("active",x===button));
-   if(el===governanceCard&&lock)lock.classList.add("q-hidden-page");
  }
  nav.addEventListener("click",ev=>{
    const b=ev.target.closest(".q-nav");if(!b)return;
