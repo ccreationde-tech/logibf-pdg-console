@@ -89,6 +89,11 @@ button:hover{filter:brightness(1.13)}
 .center-menu button.center-tile{background:linear-gradient(145deg,#17253b,#101a2c)!important;border:1px solid #2c405f!important;color:#dce8fa!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important}
 .center-menu button.center-tile:hover,.center-menu button.center-tile.active{background:linear-gradient(140deg,#193c57,#25254d)!important;border-color:#65d6ff!important;color:#fff!important;transform:translateY(-2px)!important;box-shadow:0 10px 26px rgba(39,161,210,.18)!important}
 .center-tile-number,.center-menu button.center-tile.active .center-tile-arrow{color:#72dcff!important}
+.center-menu button.center-tile{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto 1fr auto!important;align-items:start!important;gap:5px 7px!important}
+.center-menu .center-tile-name{grid-column:1;grid-row:2;align-self:start;font-size:12px;line-height:1.25}
+.center-menu .center-tile-arrow{grid-column:2;grid-row:1 / span 2;align-self:center}
+.center-menu .center-tile-meta{grid-column:1 / -1;grid-row:3;color:#91a8c8!important;font-size:10px;font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.center-menu button.center-tile.active .center-tile-meta{color:#b9eaff!important}
 .center-detail{background:linear-gradient(145deg,#121f34,#0d1728)!important;border-color:#304564!important}
 .analytics-panel{background:linear-gradient(145deg,#16243a,#101a2c)!important;border:1px solid #2d4262!important;box-shadow:0 10px 28px rgba(0,0,0,.2)}
 .analytics-panel h3,.analytics-bar-head,.analytics-legend-item{color:#dce8fa!important}
@@ -462,10 +467,19 @@ function renderCenters(centers,summary){
   FINANCES:["Finances et suivi des paiements"],
   COMMUNICATION:["Centre de communication interne"],
   RAPPORTS_STATS:["Rapports et statistiques de gouvernance"],
+  FINANCES:["Finances et suivi des paiements"],
+  COMMUNICATION:["Centre de communication interne"],
+  RAPPORTS_STATS:["Rapports et statistiques de gouvernance"],
   LITIGES:["Réclamations et litiges"],
   TECHNIQUE_EQUIPE:["Contrôle sécurité et technique"]
  };
- menu.innerHTML=centers.map((c,i)=>"<button type='button' class='center-tile' data-center-index='"+i+"'><span class='center-tile-number'>"+String(c.center_number).padStart(2,"0")+"</span><span class='center-tile-name'>"+esc(c.center_name||c.center_code)+"</span><span class='center-tile-arrow'>↗</span></button>").join("");
+ menu.innerHTML=centers.map((c,i)=>{
+  const operations=Array.isArray(c.operations)?c.operations:[];
+  const implemented=operations.filter(o=>o.implementation_status==="IMPLEMENTEE").length;
+  const partial=operations.filter(o=>o.implementation_status==="PARTIELLE").length;
+  const stateLabel=implemented?implemented+" en place":partial?partial+" partielle(s)":"À développer";
+  return "<button type='button' class='center-tile' data-center-index='"+i+"'><span class='center-tile-number'>"+String(c.center_number).padStart(2,"0")+"</span><span class='center-tile-name'>"+esc(c.center_name||c.center_code)+"</span><span class='center-tile-arrow'>↗</span><span class='center-tile-meta'>"+operations.length+" opération(s) · "+stateLabel+"</span></button>";
+ }).join("");
  function selectCenter(i){
   const c=centers[i];if(!c)return;
   Object.values(registry).forEach(card=>store.appendChild(card));
