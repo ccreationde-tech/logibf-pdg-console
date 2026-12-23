@@ -227,6 +227,24 @@ input,textarea,select{background:#0B1424!important;border-color:#304563!importan
 .team-avatar{border-color:#7C70E8!important}
 @media(max-width:680px){.q-sidebar{background:linear-gradient(180deg,#111A2B,#0B1424)!important}}
 
+
+
+/* QUANTUM 1 — navigation latérale en trois colonnes */
+.q-shell{grid-template-columns:370px minmax(0,1fr)!important}
+.q-side-scroll{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;max-height:none!important;overflow:visible!important}
+.q-group-label{grid-column:1/-1!important}
+.q-nav{min-width:0!important;min-height:58px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;padding:8px 7px!important;font-size:10px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+.q-nav .q-num{font-size:9px!important;min-width:0!important}
+.q-sidebar{padding:16px 10px!important}
+@media(max-width:1180px){.q-shell{grid-template-columns:320px minmax(0,1fr)!important}}
+@media(max-width:900px){.q-shell{grid-template-columns:290px minmax(0,1fr)!important}}
+@media(max-width:680px){
+ .q-shell{grid-template-columns:minmax(0,1fr)!important}
+ .q-side-scroll{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .q-nav{min-height:54px!important}
+}
+@media(max-width:380px){.q-nav{font-size:9px!important;min-height:50px!important;padding:6px 4px!important}}
+
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
