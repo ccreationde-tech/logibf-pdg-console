@@ -47,6 +47,7 @@ const body=await req.json(),action=String(body?.action||"");
   }
   const {data:role,error:roleErr}=await admin.from("user_role_assignments").select("id").eq("user_id",user.id).eq("role_code","PDG_FONDATEUR").eq("is_active",true).is("revoked_at",null).maybeSingle();
   if(roleErr)return reply(500,{error:"Vérification des droits impossible."});
+  if(!role)return reply(403,{error:"Accès réservé au PDG fondateur.",code:"PDG_REQUIRED"});
   const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(auth.slice(7));
   if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
   if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
