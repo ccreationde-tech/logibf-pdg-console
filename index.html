@@ -469,7 +469,7 @@ async function start(){
    try{
     const d=await invokePdgFunction(client,"manage-internal-staff-invitations",{action:"create",email:$("staffInviteEmail").value.trim(),first_name:$("staffInviteFirstName").value.trim(),last_name:$("staffInviteLastName").value.trim(),role:$("staffInviteRole").value,expires_in_hours:Number($("staffInviteHours").value)},"Création de l’invitation impossible.");
     if(!d.invitation_token)throw Error("Le serveur n’a pas renvoyé le code secret.");
-    msg("staffInviteMsg","INVITATION CRÉÉE\\n"+d.invitation?.invited_email+" — "+$("staffInviteFirstName").value.trim()+" "+$("staffInviteLastName").value.trim()+"\\nRôle : "+$("staffInviteRole").selectedOptions[0].text+"\\n\\nCODE SECRET À TRANSMETTRE UNE SEULE FOIS :\\n"+d.invitation_token+"\\n\\nConserve ce code et transmets-le uniquement à la personne invitée.");
+    msg("staffInviteMsg","INVITATION CRÉÉE\n"+d.invitation?.invited_email+" — "+$("staffInviteFirstName").value.trim()+" "+$("staffInviteLastName").value.trim()+"\nRôle : "+$("staffInviteRole").selectedOptions[0].text+"\n\nCODE SECRET À TRANSMETTRE UNE SEULE FOIS :\n"+d.invitation_token+"\n\nConserve ce code et transmets-le uniquement à la personne invitée.");
     $("staffInviteForm").reset();$("staffInviteHours").value="72";await loadInvitations(client);
    }catch(e){msg("staffInviteMsg","Création impossible : "+e.message)}
    finally{b.disabled=false;b.textContent="Créer l’invitation du personnel"}
