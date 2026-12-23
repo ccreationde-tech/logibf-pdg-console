@@ -149,13 +149,24 @@ const { data: pdgRole, error: pdgError } = await admin
       const role = String(body.role ?? "");
       const allowed = ["DIRECTEUR_OPERATIONS", "ADMINISTRATEUR", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
       const hours = Number(body.expires_in_hours ?? 72);
-      const permissions = body.permissions ?? {};
+      const firstName = String(body.first_name ?? "").trim();
+      const lastName = String(body.last_name ?? "").trim();
+      const suppliedPermissions = body.permissions ?? {};
+      if (suppliedPermissions === null || typeof suppliedPermissions !== "object" || Array.isArray(suppliedPermissions)) {
+        return reply(400, { error: "Configuration des permissions invalide." });
+      }
+      const permissions = {
+        ...suppliedPermissions,
+        _invitee_profile: { first_name: firstName, last_name: lastName },
+      };
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, { error: "Adresse e-mail invalide." });
+      if (firstName.length < 1 || firstName.length > 80 || lastName.length < 1 || lastName.length > 80) {
+        return reply(400, { error: "Le prénom et le nom sont obligatoires (80 caractères maximum chacun)." });
+      }
       if (!allowed.includes(role)) return reply(400, { error: "Rôle interne non autorisé." });
       if (!Number.isInteger(hours) || hours < 1 || hours > 168) return reply(400, { error: "Durée invalide (1 à 168 heures)." });
-      if (permissions === null || typeof permissions !== "object" || Array.isArray(permissions) ||
-          new TextEncoder().encode(JSON.stringify(permissions)).length > 4096) {
+      if (new TextEncoder().encode(JSON.stringify(permissions)).length > 4096) {
         return reply(400, { error: "Configuration des permissions invalide." });
       }
 
