@@ -202,6 +202,31 @@ a{color:#79dfff}
  .center-menu .center-tile-meta{font-size:7px!important}
 }
 
+
+
+/* QUANTUM 1 — palette officielle bleu nuit, cyan et violet */
+:root{--bg:#080D18;--panel:#111A2B;--line:#263754;--gold:#65D6FF;--muted:#9AAAC2;color-scheme:dark}
+body{background:radial-gradient(ellipse at 78% 0%,#20264a 0%,transparent 42%),radial-gradient(ellipse at 12% 18%,#102b45 0%,transparent 36%),#080D18!important}
+.card,.metric,.center-card,.team-panel,.team-detail{background-color:#111A2B!important;border-color:#263754!important}
+button:not(.q-nav){background:linear-gradient(110deg,#65D6FF,#7C70E8)!important;color:#08111f!important}
+button.secondary{background:#17243a!important;color:#dceaff!important;border:1px solid #355174!important}
+button.secondary:hover{border-color:#65D6FF!important;color:#65D6FF!important}
+.q-shell{background:#080D18!important;border-color:#263754!important}
+.q-sidebar{background:linear-gradient(180deg,#111A2B,#0B1424)!important;border-color:#263754!important}
+.q-main{background:radial-gradient(ellipse at 72% 0%,#17264a 0%,transparent 48%)!important}
+.q-side-brand b,.q-nav .q-num,.q-tile-number,.metric strong{color:#65D6FF!important}
+.q-nav:hover,.q-nav.active{background:linear-gradient(100deg,#123b58,#292451)!important;border-color:#65D6FF!important;box-shadow:inset 3px 0 0 #7C70E8!important}
+.center-menu button.center-tile:hover,.center-menu button.center-tile.active{border-color:#65D6FF!important;background:linear-gradient(145deg,#123b58,#292451)!important;box-shadow:0 8px 24px #080d1880,0 0 0 1px #7C70E855!important}
+.center-tile-number,.center-menu button.center-tile.active .center-tile-arrow{color:#65D6FF!important}
+.q-topbar{border-color:#263754!important}
+.q-topbar-title{color:#EAF3FF!important}
+input,textarea,select{background:#0B1424!important;border-color:#304563!important;color:#F3F7FF!important}
+.notice{background:#17243A!important;border:1px solid #304563!important;color:#DCEAFF!important}
+.team-panel{border-color:#65D6FF!important}
+.team-person:hover,.team-person.selected{border-color:#65D6FF!important;background:#1A2944!important}
+.team-avatar{border-color:#7C70E8!important}
+@media(max-width:680px){.q-sidebar{background:linear-gradient(180deg,#111A2B,#0B1424)!important}}
+
 </style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
