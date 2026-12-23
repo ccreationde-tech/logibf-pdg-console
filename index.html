@@ -936,8 +936,8 @@ async function reviewAgency(client,id,decision){
 async function loadPartners(client){
  const el=$("partners");el.textContent="Chargement des partenaires…";
  try{
-  const {data,error}=await client.from("partners").select("id,business_name,partner_type,contact_phone,city,verification_status,created_at").order("created_at",{ascending:false}).limit(100);
-  if(error)throw error;const rows=data||[];
+  const data=await invokePdgFunction(client,"review-partner-profile",{action:"list"},"Lecture des partenaires impossible.");
+  const rows=data.partners||[];
   if(!rows.length){el.textContent="Aucun dossier partenaire enregistré pour le moment.";return}
   el.innerHTML="<div style='overflow:auto'><table><thead><tr><th>Entreprise</th><th>Type</th><th>Téléphone</th><th>Ville</th><th>Vérification</th><th>Décision</th></tr></thead><tbody>"+rows.map(r=>"<tr><td>"+esc(r.business_name)+"</td><td>"+esc(r.partner_type)+"</td><td>"+esc(r.contact_phone)+"</td><td>"+esc(r.city)+"</td><td>"+esc(r.verification_status)+"</td><td><button type='button' class='secondary' data-partner-review='"+esc(r.id)+"' data-decision='APPROUVER'>Valider</button> <button type='button' class='secondary' data-partner-review='"+esc(r.id)+"' data-decision='REFUSER'>Refuser</button> <button type='button' class='secondary' data-partner-review='"+esc(r.id)+"' data-decision='SUSPENDRE'>Suspendre</button></td></tr>").join("")+"</tbody></table></div><p class='muted'>"+rows.length+" partenaire(s) affiché(s), maximum 100.</p>";
   el.querySelectorAll("[data-partner-review]").forEach(b=>b.addEventListener("click",()=>reviewPartner(client,b.dataset.partnerReview,b.dataset.decision)));
