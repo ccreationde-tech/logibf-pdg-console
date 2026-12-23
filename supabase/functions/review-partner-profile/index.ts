@@ -41,6 +41,13 @@ const { data: pdg, error: pdgError } = await admin.from("user_role_assignments")
     if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
     if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
     const body = await req.json();
+    if (body.action === "list") {
+      const { data: partners, error: listError } = await admin.from("partners")
+        .select("id,business_name,partner_type,contact_phone,city,verification_status,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (listError) return reply(500, { error: "Lecture des profils partenaires impossible." });
+      return reply(200, { partners: partners || [] });
+    }
     const partnerId = String(body.partner_id ?? "");
     const decision = String(body.decision ?? "");
     if (!uuid.test(partnerId) || !["APPROUVER","REFUSER","SUSPENDRE"].includes(decision)) {
