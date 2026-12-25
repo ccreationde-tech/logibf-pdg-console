@@ -636,6 +636,8 @@ function renderCenters(centers,summary){
  const menu=$("centerMenu"),detail=$("centerDetail"),store=$("centerModuleStore"),registry=initCenterModuleRegistry();
  if(!Array.isArray(centers)||!centers.length){menu.textContent="Aucun centre disponible.";detail.textContent="Aucun détail disponible.";return}
  const modulesByCenter={
+  GOUVERNANCE:["Coffre stratégique et délégations PDG"],
+  OPERATIONS:["Gestion des missions internes"],
   ADMIN_DELEGATIONS:["Délégations et accès du personnel interne"],
   CONTROLE_GENERAL:["Journal d'audit"],
   SECURITE:["Registre des incidents de sécurité"],
@@ -656,7 +658,7 @@ function renderCenters(centers,summary){
   const operations=Array.isArray(c.operations)?c.operations:[];
   const implemented=operations.filter(o=>o.implementation_status==="IMPLEMENTEE").length;
   const partial=operations.filter(o=>o.implementation_status==="PARTIELLE").length;
-  const stateLabel=implemented?implemented+" en place":partial?partial+" partielle(s)":"À développer";
+  const stateLabel=[implemented?implemented+" en place":null,partial?partial+" partielle(s)":null,operations.some(o=>o.implementation_status==="A_DEVELOPPER")?"À développer":null,operations.some(o=>o.implementation_status==="EXTERNE")?"Service externe":null].filter(Boolean).join(" · ")||"État à vérifier";
   return "<button type='button' class='center-tile' data-center-index='"+i+"'><span class='center-tile-number'>"+String(c.center_number).padStart(2,"0")+"</span><span class='center-tile-name'>"+esc(c.center_name||c.center_code)+"</span><span class='center-tile-arrow'>↗</span><span class='center-tile-meta'>"+operations.length+" opération(s) · "+stateLabel+"</span></button>";
  }).join("");
  const moduleNames=Object.keys(registry);
