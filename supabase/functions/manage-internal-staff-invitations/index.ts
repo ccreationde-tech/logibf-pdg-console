@@ -46,11 +46,41 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    
-    const {data:globalControl,error:globalControlError}=await admin.from("pdg_global_controls").select("emergency_lockdown").eq("id",1).maybeSingle();
-    if(globalControlError||!globalControl)return reply(503,{error:"État du verrouillage général indisponible.",code:"GLOBAL_LOCK_STATE_UNAVAILABLE"});
-    if(globalControl.emergency_lockdown)return reply(423,{error:"ALERTE — VERROUILLAGE GÉNÉRAL. Les opérations administratives sont temporairement bloquées.",code:"GLOBAL_LOCKDOWN"});
-const { data: pdgRole, error: pdgError } = await admin
+    const body = await req.json();
+    const action = body?.action;
+
+    const { data: globalControl, error: globalControlError } = await admin
+      .from("pdg_global_controls")
+      .select("emergency_lockdown")
+      .eq("id", 1)
+      .maybeSingle();
+    if (globalControlError || !globalControl) {
+      return reply(503, { error: "État du verrouillage général indisponible.", code: "GLOBAL_LOCK_STATE_UNAVAILABLE" });
+    }
+    if (globalControl.emergency_lockdown) {
+      return reply(423, { error: "ALERTE — VERROUILLAGE GÉNÉRAL. Les opérations administratives sont temporairement bloquées.", code: "GLOBAL_LOCKDOWN" });
+    }
+
+    // Acceptation autonome : le jeton à usage unique et l'e-mail authentifié sont
+    // vérifiés atomiquement par la RPC. Aucun droit PDG n'est requis pour accepter.
+    if (action === "accept") {
+      const suppliedToken = String(body.token ?? "").trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(suppliedToken)) {
+        return reply(400, { error: "Code d'invitation invalide." });
+      }
+      const { data, error } = await admin.rpc("accept_internal_staff_invitation", {
+        p_token_hash: await sha256(suppliedToken),
+        p_user_id: user.id,
+        p_user_email: user.email.toLowerCase(),
+      });
+      if (error) {
+        return reply(400, { error: "Invitation invalide, expirée, déjà utilisée ou liée à une autre adresse e-mail." });
+      }
+      return reply(200, data as Record<string, unknown>);
+    }
+
+    // Toutes les actions de gestion restent réservées au PDG et à la MFA.
+    const { data: pdgRole, error: pdgError } = await admin
       .from("user_role_assignments")
       .select("id")
       .eq("user_id", user.id)
@@ -61,12 +91,12 @@ const { data: pdgRole, error: pdgError } = await admin
 
     if (pdgError) return reply(500, { error: "Vérification des droits impossible." });
     if (!pdgRole) return reply(403, { error: "Accès réservé au PDG fondateur.", code: "PDG_REQUIRED" });
-      const {data:aalData,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
-      if(aalError)return reply(401,{error:"Vérification de la double authentification impossible."});
-      if(aalData?.currentLevel!=="aal2")return reply(403,{error:"Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.",code:"MFA_REQUIRED"});
 
-    const body = await req.json();
-    const action = body?.action;
+    const { data: aalData, error: aalError } = await userClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (aalError) return reply(401, { error: "Vérification de la double authentification impossible." });
+    if (aalData?.currentLevel !== "aal2") {
+      return reply(403, { error: "Double authentification obligatoire. Configure ou valide ton application d'authentification puis réessaie.", code: "MFA_REQUIRED" });
+    }
 
     if (action === "active_roles") {
       const staffRoles = ["DIRECTEUR_OPERATIONS", "ADMINISTRATEUR", "SPECIALISTE", "PROFESSIONNEL", "AGENT_TERRAIN"];
@@ -241,22 +271,6 @@ const { data: pdgRole, error: pdgError } = await admin
       }
       return reply(200, { revoked: true });
     }
-
-    if (action === "accept") {
-      const suppliedToken = String(body.token ?? "").trim().toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(suppliedToken)) return reply(400, { error: "Code d'invitation invalide." });
-
-      const { data, error } = await admin.rpc("accept_internal_staff_invitation", {
-        p_token_hash: await sha256(suppliedToken),
-        p_user_id: user.id,
-        p_user_email: user.email.toLowerCase(),
-      });
-      if (error) {
-        return reply(400, { error: "Invitation invalide, expirée, déjà utilisée ou liée à une autre adresse e-mail." });
-      }
-      return reply(200, data as Record<string, unknown>);
-    }
-
     return reply(400, { error: "Action inconnue. Utilisez create, revoke ou accept." });
   } catch (_error) {
     return reply(400, { error: "Requête invalide." });
