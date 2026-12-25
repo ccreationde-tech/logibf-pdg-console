@@ -272,7 +272,7 @@ input,textarea,select{background:#0B1424!important;border-color:#304563!importan
  .q-nav-search{flex:1;min-width:150px}
  .q-profile{max-width:100%}
 }
-</style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
+\nbody.pdg-app-open .wrap>header,body.pdg-app-open .wrap>h1,body.pdg-app-open .wrap>.sub{display:none!important}\nbody.pdg-app-open .wrap{max-width:1600px!important;padding-top:14px!important}\n</style></head><body><main class="wrap"><header><div class="brand">LOGIBF · GOUVERNANCE</div><div class="muted">Espace sécurisé</div></header><h1>PDG FONDATEUR (COMMANDANT SUPER ADMINISTRATEUR)</h1><div class="sub">Autorité suprême · Commandement central LOGIBF</div>
 <section id="login" class="card"><h2>Connexion PDG</h2><p class="muted">Connectez-vous avec votre compte LOGIBF.</p><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="Votre e-mail"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button id="signIn" type="button" >Se connecter</button><div id="loginMsg" class="notice hidden"></div></section>
 <section id="mfaGate" class="card hidden" style="border-color:var(--gold);max-width:620px;margin:24px auto">
  <h2 style="color:var(--gold)">Sécurité renforcée · Double authentification</h2>
@@ -370,7 +370,7 @@ input,textarea,select{background:#0B1424!important;border-color:#304563!importan
 const SUPABASE_URL="https://fgeqadbpkhipltngpubo.supabase.co",SUPABASE_KEY="sb_publishable_NQ_2ljWtK-0lxZ0c07TcaQ_QsOH7PmS";
 const $=id=>document.getElementById(id);
 function msg(id,t){$(id).textContent=t;$(id).classList.remove("hidden")}
-function show(on){$("login").classList.toggle("hidden",on);$("app").classList.toggle("hidden",!on)}
+function show(on){$("login").classList.toggle("hidden",on);$("app").classList.toggle("hidden",!on);document.body.classList.toggle("pdg-app-open",on)}
 async function ensurePdgMfa(client){
  const {data:aal,error:aalError}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
  if(aalError)throw aalError;
