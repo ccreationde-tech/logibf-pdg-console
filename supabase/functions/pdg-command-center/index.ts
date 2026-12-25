@@ -52,6 +52,9 @@ Deno.serve(async(req:Request)=>{
    return reply(200,{users:(data??[]).map(p=>({...p,roles:(roles??[]).filter(r=>r.user_id===p.user_id).map(r=>r.role_code)})),total:count??0,limit,offset});
   }
   if(action==="set_user_status"){
+   const {data:globalControl,error:globalControlError}=await admin.from("pdg_global_controls").select("emergency_lockdown").eq("id",1).maybeSingle();
+   if(globalControlError||!globalControl)return reply(503,{error:"État du verrouillage général indisponible.",code:"GLOBAL_LOCK_STATE_UNAVAILABLE"});
+   if(globalControl.emergency_lockdown)return reply(423,{error:"ALERTE — VERROUILLAGE GÉNÉRAL. La modification des comptes est temporairement bloquée.",code:"GLOBAL_LOCKDOWN"});
    const targetId=String(body.user_id??"").trim();
    const nextStatus=String(body.account_status??"").trim();
    const reason=String(body.reason??"").trim();
