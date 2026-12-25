@@ -978,11 +978,16 @@ async function loadFinance(client){
  try{
   const [pr,cr,er]=await Promise.all([
    client.from("payment_transactions").select("id,provider,amount_fcfa,currency,transaction_status,confirmed_at,created_at").order("created_at",{ascending:false}).limit(100),
-   client.from("owner_contribution_records").select("id,portfolio_rent_total_fcfa,property_count,rate_percent,amount_due_fcfa,amount_paid_fcfa,billing_basis,payment_status,created_at").order("created_at",{ascending:false}).limit(100),
+   client.from("owner_contribution_records").select("id,owner_user_id,portfolio_rent_total_fcfa,property_count,rate_percent,amount_due_fcfa,amount_paid_fcfa,billing_basis,payment_status,created_at").order("created_at",{ascending:false}).limit(100),
    client.from("expenses").select("id,category,description,amount_fcfa,expense_date,created_at").order("expense_date",{ascending:false}).limit(100)
   ]);
   if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(er.error)throw er.error;
   const payments=pr.data||[],contrib=cr.data||[],expenses=er.data||[];
+  const ownerIds=[...new Set(contrib.map(x=>x.owner_user_id).filter(Boolean))];
+  let ownerProfiles=[];
+  if(ownerIds.length){const {data,error}=await client.from("user_profiles").select("user_id,full_name,email").in("user_id",ownerIds);if(error)throw error;ownerProfiles=data||[];}
+  const ownerNames=new Map(ownerProfiles.map(x=>[x.user_id,x.full_name||x.email||x.user_id]));
+  contrib.forEach(x=>{x.owner_name=ownerNames.get(x.owner_user_id)||x.owner_user_id||"Propriétaire non identifié";});
   const confirmed=payments.filter(x=>x.transaction_status==="CONFIRMEE"||x.transaction_status==="CONFIRMED");
   const totalPaid=confirmed.reduce((n,x)=>n+Number(x.amount_fcfa||0),0);
   const totalExpenses=expenses.reduce((n,x)=>n+Number(x.amount_fcfa||0),0);
@@ -994,7 +999,7 @@ async function loadFinance(client){
   p.innerHTML="<div class='row' style='flex-wrap:wrap;gap:10px;margin:10px 0'><input id='paymentSearchInput' type='search' placeholder='Rechercher une transaction…' aria-label='Rechercher une transaction' style='flex:1;min-width:210px'><select id='paymentStatusFilter' aria-label='Filtrer les transactions par état' style='min-width:150px'><option value=''>Tous les états</option>"+paymentStates.map(x=>"<option value='"+esc(x)+"'>"+esc(x)+"</option>").join("")+"</select></div><p id='paymentFilterCount' class='muted'></p><div id='paymentRows'></div>";
   const renderPayments=()=>{const q=$("paymentSearchInput").value.trim().toLocaleLowerCase("fr"),status=$("paymentStatusFilter").value;const filtered=payments.filter(x=>(!status||String(x.transaction_status||"")===status)&&(!q||paymentCols.some(([key])=>String(x[key]??"").toLocaleLowerCase("fr").includes(q))));$("paymentFilterCount").textContent=filtered.length+" transaction(s) affichée(s) sur "+payments.length+" chargée(s), maximum 100.";$("paymentRows").innerHTML=table(filtered,paymentCols)};
   $("paymentSearchInput").addEventListener("input",renderPayments);$("paymentStatusFilter").addEventListener("change",renderPayments);renderPayments();
-  const contributionCols=[["portfolio_rent_total_fcfa","Loyers du portefeuille"],["property_count","Biens"],["rate_percent","Taux %"],["amount_due_fcfa","Montant dû"],["amount_paid_fcfa","Montant payé"],["billing_basis","Mode de calcul"],["payment_status","État"],["created_at","Créé le"]];
+  const contributionCols=[["owner_name","Propriétaire"],["portfolio_rent_total_fcfa","Loyers du portefeuille"],["property_count","Biens"],["rate_percent","Taux %"],["amount_due_fcfa","Montant dû"],["amount_paid_fcfa","Montant payé"],["billing_basis","Mode de calcul"],["payment_status","État"],["created_at","Créé le"]];
   const contributionStates=[...new Set(contrib.map(x=>String(x.payment_status||"")).filter(Boolean))].sort();
   c.innerHTML="<div class='row' style='flex-wrap:wrap;gap:10px;margin:10px 0'><input id='ownerContributionSearch' type='search' placeholder='Rechercher dans les contributions…' aria-label='Rechercher les contributions' style='flex:1;min-width:210px'><select id='ownerContributionStatus' aria-label='Filtrer par état' style='min-width:150px'><option value=''>Tous les états</option>"+contributionStates.map(x=>"<option value='"+esc(x)+"'>"+esc(x)+"</option>").join("")+"</select></div><div id='ownerContributionCount' class='muted' style='margin-bottom:8px'></div><div id='ownerContributionRows'></div>";
   const renderOwnerContributions=()=>{const q=($("ownerContributionSearch").value||"").trim().toLocaleLowerCase("fr");const status=$("ownerContributionStatus").value;const filtered=contrib.filter(x=>(!status||String(x.payment_status||"")===status)&&(!q||contributionCols.some(([key])=>String(x[key]??"").toLocaleLowerCase("fr").includes(q))));$("ownerContributionCount").textContent=filtered.length+" contribution(s) affichée(s) sur "+contrib.length+" chargée(s), maximum 100."; $("ownerContributionRows").innerHTML=table(filtered,contributionCols)};
